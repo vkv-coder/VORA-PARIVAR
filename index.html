@@ -252,14 +252,19 @@ input,select{font-family:inherit}
   align-items:center; justify-content:center; padding:4px 6px; line-height:1.25; box-shadow:0 2px 6px rgba(0,0,0,.1);
 }
 .tpill .tn{font-weight:600; font-size:10.5px; word-break:break-word}
-.tpill .tc{font-size:8.5px; opacity:.75; margin-top:1px}
+.tpill .tc{font-size:8.5px; opacity:.8; margin-top:1px; word-break:break-word}
+.tpill .ta{font-size:8px; opacity:.65; margin-top:1px}
+.tpill.deceased{opacity:.6}
 .treelegend{display:flex; align-items:center; gap:14px; margin-top:12px; font-size:12px; color:var(--text-faint); flex-wrap:wrap}
 .treelegend .dot{width:10px; height:10px; border-radius:3px; display:inline-block; border:2px solid; margin-right:5px; vertical-align:middle}
 .treeprofile{
   position:fixed; inset:0; background:rgba(0,0,0,.4); z-index:300; display:none; align-items:center; justify-content:center; padding:20px;
 }
 .treeprofile.open{display:flex}
-.treeprofile .box{background:var(--surface); border-radius:var(--radius); max-width:360px; width:100%; padding:22px; box-shadow:var(--shadow)}
+.treeprofile .box{background:var(--surface); border-radius:var(--radius); max-width:360px; width:100%; padding:22px; box-shadow:var(--shadow); max-height:88vh; overflow-y:auto}
+.treeprofile .fieldrow2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.treeprofile .checkline{display:flex; align-items:center; gap:8px; margin:4px 0 14px; font-size:13px}
+.treeprofile .checkline input{width:16px; height:16px}
 .treeprofile h3{font-size:18px; margin-bottom:4px}
 .treeprofile .pf{display:flex; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); font-size:13px}
 .treeprofile .pf:last-of-type{border-bottom:none}
@@ -446,6 +451,7 @@ input,select{font-family:inherit}
     <button class="btn" id="tree-fit">⤢ Fit to screen</button>
     <button class="btn" id="tree-zoomin">+ Zoom in</button>
     <button class="btn" id="tree-zoomout">− Zoom out</button>
+    <button class="btn outline-gold" id="tree-addmember">+ Add Member</button>
   </div>
   <div class="treecanvas" id="treecanvas">
     <div class="treeviewport" id="treeviewport">
@@ -463,27 +469,77 @@ input,select{font-family:inherit}
       <div class="pf"><div class="pl">Relation</div><div id="tp-relation"></div></div>
       <div class="pf"><div class="pl">Generation</div><div id="tp-gen"></div></div>
       <div class="pf"><div class="pl">City</div><div id="tp-city"></div></div>
-      <button class="btn outline-gold" id="tp-edit-btn" style="display:none; margin-top:12px">✎ Edit details (Admin)</button>
+      <div class="pf"><div class="pl">Status</div><div id="tp-status"></div></div>
+      <div class="pf"><div class="pl">Phone</div><div id="tp-phone"></div></div>
+      <button class="btn outline-gold" id="tp-edit-btn" style="display:none; margin-top:12px">✎ Edit details</button>
       <button class="btn ghost closebtn" id="tp-close">Close</button>
     </div>
     <div id="tp-editform" style="display:none">
-      <h3>Edit Member (Admin)</h3>
+      <h3>Edit Member</h3>
       <div class="field"><label>Name</label><input type="text" id="te-name"></div>
-      <div class="field"><label>Relation</label><input type="text" id="te-relation"></div>
-      <div class="field"><label>Family Code</label><input type="text" id="te-family_code"></div>
+      <div class="fieldrow2">
+        <div class="field"><label>Gender</label><select id="te-gender"><option value="M">Male</option><option value="F">Female</option></select></div>
+        <div class="field"><label>Date of Birth</label><input type="date" id="te-dob"></div>
+      </div>
+      <div id="te-admin-only">
+        <div class="field"><label>Relation</label><input type="text" id="te-relation"></div>
+        <div class="field"><label>Family Code</label><input type="text" id="te-family_code"></div>
+      </div>
+      <div class="field"><label>Marital Status</label>
+        <select id="te-marital_status">
+          <option value="">Not set</option>
+          <option value="Unmarried">Unmarried</option>
+          <option value="Married">Married</option>
+          <option value="Widowed">Widowed</option>
+          <option value="Divorced">Divorced</option>
+        </select>
+      </div>
+      <label class="checkline"><input type="checkbox" id="te-is_deceased"><span>Deceased</span></label>
+      <div class="field" id="te-dod-wrap" style="display:none"><label>Date of Death</label><input type="date" id="te-date_of_death"></div>
       <div class="field"><label>City</label><input type="text" id="te-city"></div>
-      <div class="field"><label>State</label><input type="text" id="te-state"></div>
-      <div class="field"><label>Country</label><input type="text" id="te-country"></div>
-      <div class="field"><label>Mobile</label><input type="text" id="te-mobile_onfile"></div>
+      <div class="fieldrow2">
+        <div class="field"><label>State</label><input type="text" id="te-state"></div>
+        <div class="field"><label>Country</label><input type="text" id="te-country"></div>
+      </div>
+      <div class="fieldrow2">
+        <div class="field"><label>Pincode</label><input type="text" id="te-pincode"></div>
+        <div class="field"><label>Mobile</label><input type="text" id="te-mobile_onfile"></div>
+      </div>
+      <div class="field"><label>Address</label><input type="text" id="te-address"></div>
       <div class="field"><label>Email</label><input type="text" id="te-email"></div>
-      <div class="field"><label>Business Type</label><input type="text" id="te-business_type"></div>
-      <div class="field"><label>Company Name</label><input type="text" id="te-company_name"></div>
       <div class="field"><label>Education</label><input type="text" id="te-education"></div>
       <div class="field"><label>Occupation Status</label><input type="text" id="te-occupation_status"></div>
-      <div id="tp-edit-err" style="color:var(--maroon,#8a1f2b); font-size:12.5px; margin-bottom:8px"></div>
+      <div class="fieldrow2">
+        <div class="field"><label>Business Type</label><input type="text" id="te-business_type"></div>
+        <div class="field"><label>Company Name</label><input type="text" id="te-company_name"></div>
+      </div>
+      <div id="tp-edit-err" style="color:var(--maroon-ink,#8a1f2b); font-size:12.5px; margin-bottom:8px"></div>
       <button class="btn primary navy" id="tp-save-btn">Save</button>
       <button class="btn ghost closebtn" id="tp-cancel-btn">Cancel</button>
     </div>
+  </div>
+</div>
+
+<div class="treeprofile" id="addmemberModal">
+  <div class="box">
+    <h3>Add Family Member</h3>
+    <div class="field"><label>Family Code</label><input type="text" id="am-family_code"></div>
+    <div class="field"><label>Name</label><input type="text" id="am-name" placeholder="Full name"></div>
+    <div class="field"><label>Relation</label>
+      <select id="am-relation">
+        <option value="WIFE of HEAD">Wife (marrying in)</option>
+        <option value="SON (unmarried)">Son (unmarried)</option>
+        <option value="DAUGHTER (unmarried) of HEAD">Daughter (unmarried)</option>
+      </select>
+    </div>
+    <div class="fieldrow2">
+      <div class="field"><label>Gender</label><select id="am-gender"><option value="M">Male</option><option value="F">Female</option></select></div>
+      <div class="field"><label>Date of Birth</label><input type="date" id="am-dob"></div>
+    </div>
+    <div id="am-err" style="color:var(--maroon-ink,#8a1f2b); font-size:12.5px; margin-bottom:8px"></div>
+    <div class="fieldnote" style="margin-bottom:12px">After adding, you can fill in city, phone and the rest of their details.</div>
+    <button class="btn primary navy" id="am-save-btn">Add &amp; Continue</button>
+    <button class="btn ghost closebtn" id="am-cancel-btn">Cancel</button>
   </div>
 </div>
 
@@ -504,7 +560,7 @@ async function syncAdminFlag(){
   const s = getSession(); if(!s) return;
   const { data, error } = await sb.rpc('vp_whoami', { p_token: s.token });
   if(error || !data || !data.length) return;
-  setSession({ ...s, isAdmin: !!data[0].is_admin });
+  setSession({ ...s, isAdmin: !!data[0].is_admin, familyCode: data[0].family_code });
 }
 
 function refreshSignedTag(){
@@ -746,6 +802,16 @@ document.getElementById('treechips').addEventListener('click', e=>{
   c.classList.add('active'); loadTree(c.dataset.branch);
 });
 
+function toTitle(s){
+  return (s||'').toLowerCase().replace(/\b\w/g, c=>c.toUpperCase());
+}
+const SURNAME_TOKENS = ['VORA','SHAH','GANDHI','V0RA'];
+function displayFirstName(fullName){
+  const tokens = (fullName||'').trim().split(/\s+/).filter(t=>t);
+  const personal = tokens.filter(t=>!SURNAME_TOKENS.includes(t.toUpperCase()));
+  const pick = personal[0] || tokens[0] || '';
+  return toTitle(pick);
+}
 function ageFromDob(dob){
   if(!dob) return null;
   const d = new Date(dob), now = new Date();
@@ -755,7 +821,7 @@ function ageFromDob(dob){
   return age;
 }
 
-const NW=112, NH=46, HG=18, VG=64;
+const NW=108, NH=58, HG=18, VG=58;
 const ROOT_ID='__ROOT__';
 let P={}, PARENT={}, SPOUSE={}, CHILDREN={}, npos={};
 let tx=0, ty=0, scl=1, dragging=false, sx=0, sy=0, stx=0, sty=0, moved=false;
@@ -904,10 +970,17 @@ function renderTreeSvg(){
     const div = document.createElement('div');
     div.className='tnode';
     div.style.left = pos.nx+'px'; div.style.top = pos.ny+'px'; div.style.width=NW+'px';
-    const genLabel = n.id===ROOT_ID ? 'Ancestor' : ('Gen '+(node.generation??'?'));
-    div.innerHTML = '<div class="tpill" style="width:'+NW+'px;min-height:'+NH+'px;background:'+sty.fill+';border-color:'+sty.border+'">'+
-      '<div class="tn" style="color:'+sty.ink+'">'+escapeHtml(node.name||'')+'</div>'+
-      '<div class="tc" style="color:'+sty.ink+'">'+genLabel+'</div></div>';
+    const age = ageFromDob(node.dob);
+    const firstName = n.id===ROOT_ID ? 'Ratanshi Dada' : displayFirstName(node.name);
+    const cityLine = node.city ? toTitle(node.city) : '';
+    const ageLine = age!=null ? 'Age '+age : '';
+    const deceasedCls = node.is_deceased ? ' deceased' : '';
+    const deceasedMark = node.is_deceased ? ' †' : '';
+    div.innerHTML = '<div class="tpill'+deceasedCls+'" style="width:'+NW+'px;min-height:'+NH+'px;background:'+sty.fill+';border-color:'+sty.border+'">'+
+      '<div class="tn" style="color:'+sty.ink+'">'+escapeHtml(firstName)+deceasedMark+'</div>'+
+      (cityLine?'<div class="tc" style="color:'+sty.ink+'">'+escapeHtml(cityLine)+'</div>':'')+
+      (ageLine?'<div class="ta" style="color:'+sty.ink+'">'+escapeHtml(ageLine)+'</div>':'')+
+      '</div>';
     div.addEventListener('click', ()=>{ if(!moved) openTreeProfile(node); });
     vp.appendChild(div);
   });
@@ -916,6 +989,11 @@ function renderTreeSvg(){
 }
 
 let tpCurrentNode = null;
+function canEditNode(node){
+  const s = getSession();
+  if(!s || node.id===ROOT_ID) return false;
+  return !!s.isAdmin || (s.familyCode && node.family_code && s.familyCode.toUpperCase()===node.family_code.toUpperCase());
+}
 function openTreeProfile(node){
   tpCurrentNode = node;
   document.getElementById('tp-view').style.display = '';
@@ -924,40 +1002,60 @@ function openTreeProfile(node){
   document.getElementById('tp-code').textContent = node.family_code || '—';
   document.getElementById('tp-relation').textContent = (node.relation||'—').replace(' - flagged','').replace(' - needs manual review','');
   document.getElementById('tp-gen').textContent = node.id===ROOT_ID ? 'Ancestor' : (node.generation??'—');
-  const age = ageFromDob(node.dob);
-  document.getElementById('tp-city').textContent = (node.city||'—') + (age!=null?' · Age '+age:'');
-  const session = getSession();
-  document.getElementById('tp-edit-btn').style.display = (session && session.isAdmin && node.id!==ROOT_ID) ? '' : 'none';
+  document.getElementById('tp-city').textContent = node.city || '—';
+  const statusBits = [];
+  if(node.marital_status) statusBits.push(node.marital_status);
+  if(node.is_deceased) statusBits.push('Deceased');
+  document.getElementById('tp-status').textContent = statusBits.length ? statusBits.join(' · ') : '—';
+  document.getElementById('tp-phone').textContent = node.mobile_onfile || '—';
+  document.getElementById('tp-edit-btn').style.display = canEditNode(node) ? '' : 'none';
   document.getElementById('treeprofile').classList.add('open');
 }
 document.getElementById('tp-close').addEventListener('click', ()=>document.getElementById('treeprofile').classList.remove('open'));
 document.getElementById('treeprofile').addEventListener('click', e=>{ if(e.target.id==='treeprofile') e.currentTarget.classList.remove('open'); });
 
-// ---------- admin inline edit (no separate admin tab — only D019/Z124 see this button) ----------
-const ADMIN_EDIT_FIELDS = ['name','relation','family_code','city','state','country','mobile_onfile','email','business_type','company_name','education','occupation_status'];
+// ---------- inline edit — admin can edit anyone, everyone else can edit their own household (no separate admin tab) ----------
+const EDIT_FIELDS = ['name','gender','dob','relation','family_code','marital_status','is_deceased','date_of_death',
+  'city','state','country','pincode','mobile_onfile','address','email','education','occupation_status','business_type','company_name'];
+
+function fillEditForm(full){
+  EDIT_FIELDS.forEach(f=>{
+    const el = document.getElementById('te-'+f);
+    if(!el) return;
+    if(f==='is_deceased'){ el.checked = !!full[f]; }
+    else { el.value = full[f]||''; }
+  });
+  document.getElementById('te-dod-wrap').style.display = full.is_deceased ? '' : 'none';
+  const s = getSession();
+  document.getElementById('te-admin-only').style.display = (s && s.isAdmin) ? '' : 'none';
+}
+document.getElementById('te-is_deceased').addEventListener('change', e=>{
+  document.getElementById('te-dod-wrap').style.display = e.target.checked ? '' : 'none';
+});
+
+async function openEditForMemberId(memberId){
+  const s = getSession(); if(!s) return false;
+  const errEl = document.getElementById('tp-edit-err'); errEl.textContent='';
+  const { data, error } = await sb.rpc('vp_get_member_full', { p_token: s.token, p_member_id: memberId });
+  if(error || !data || !data.length){ errEl.textContent='Could not load that record.'; return false; }
+  fillEditForm(data[0]);
+  document.getElementById('tp-view').style.display = 'none';
+  document.getElementById('tp-editform').style.display = '';
+  document.getElementById('treeprofile').classList.add('open');
+  return true;
+}
 
 document.getElementById('tp-edit-btn').addEventListener('click', async ()=>{
-  const s = getSession(); if(!s || !tpCurrentNode) return;
-  const errEl = document.getElementById('tp-edit-err'); errEl.textContent='';
+  if(!tpCurrentNode) return;
   const btn = document.getElementById('tp-edit-btn'); btn.disabled = true;
-  try{
-    const { data, error } = await sb.rpc('vp_admin_search', { p_token: s.token, p_q: tpCurrentNode.family_code });
-    if(error) throw error;
-    const full = (data||[]).find(r=>r.id===tpCurrentNode.id);
-    if(!full){ errEl.textContent='Could not load full record.'; return; }
-    ADMIN_EDIT_FIELDS.forEach(f=>{ document.getElementById('te-'+f).value = full[f]||''; });
-    document.getElementById('tp-view').style.display = 'none';
-    document.getElementById('tp-editform').style.display = '';
-  }catch(e){
-    errEl.textContent = 'Something went wrong loading the record.';
-  }finally{
-    btn.disabled = false;
-  }
+  try{ await openEditForMemberId(tpCurrentNode.id); }
+  finally{ btn.disabled = false; }
 });
 
 document.getElementById('tp-cancel-btn').addEventListener('click', ()=>{
   document.getElementById('tp-editform').style.display = 'none';
-  document.getElementById('tp-view').style.display = '';
+  document.getElementById('tp-view').style.display = tpCurrentNode ? '' : 'none';
+  if(!tpCurrentNode) document.getElementById('treeprofile').classList.remove('open');
 });
 
 document.getElementById('tp-save-btn').addEventListener('click', async ()=>{
@@ -966,8 +1064,11 @@ document.getElementById('tp-save-btn').addEventListener('click', async ()=>{
   const btn = document.getElementById('tp-save-btn'); btn.disabled = true; btn.textContent='Saving…';
   try{
     const fields = {};
-    ADMIN_EDIT_FIELDS.forEach(f=>{ fields[f] = document.getElementById('te-'+f).value.trim() || null; });
-    const { data, error } = await sb.rpc('vp_admin_update_member', {
+    EDIT_FIELDS.forEach(f=>{
+      const el = document.getElementById('te-'+f);
+      fields[f] = (f==='is_deceased') ? el.checked : (el.value.trim() || null);
+    });
+    const { data, error } = await sb.rpc('vp_update_member', {
       p_token: s.token, p_member_id: tpCurrentNode.id, p_fields: fields
     });
     if(error || !data){ errEl.textContent = 'Save failed. Please try again.'; return; }
@@ -978,6 +1079,55 @@ document.getElementById('tp-save-btn').addEventListener('click', async ()=>{
     errEl.textContent = 'Something went wrong saving.';
   }finally{
     btn.disabled = false; btn.textContent='Save';
+  }
+});
+
+// ---------- add member ----------
+document.getElementById('tree-addmember').addEventListener('click', ()=>{
+  const s = getSession();
+  if(!s){ requireSignIn(null); return; }
+  document.getElementById('am-err').textContent='';
+  document.getElementById('am-name').value='';
+  document.getElementById('am-dob').value='';
+  document.getElementById('am-relation').value='WIFE of HEAD';
+  document.getElementById('am-gender').value='F';
+  const fcEl = document.getElementById('am-family_code');
+  fcEl.value = s.familyCode||'';
+  fcEl.readOnly = !s.isAdmin;
+  document.getElementById('addmemberModal').classList.add('open');
+});
+document.getElementById('am-relation').addEventListener('change', e=>{
+  document.getElementById('am-gender').value = e.target.value==='SON (unmarried)' ? 'M' : 'F';
+});
+document.getElementById('am-cancel-btn').addEventListener('click', ()=>document.getElementById('addmemberModal').classList.remove('open'));
+document.getElementById('addmemberModal').addEventListener('click', e=>{ if(e.target.id==='addmemberModal') e.currentTarget.classList.remove('open'); });
+
+document.getElementById('am-save-btn').addEventListener('click', async ()=>{
+  const s = getSession(); if(!s) return;
+  const errEl = document.getElementById('am-err'); errEl.textContent='';
+  const famCode = document.getElementById('am-family_code').value.trim();
+  const name = document.getElementById('am-name').value.trim();
+  if(!famCode || !name){ errEl.textContent='Family Code and Name are required.'; return; }
+  const btn = document.getElementById('am-save-btn'); btn.disabled = true; btn.textContent='Adding…';
+  try{
+    const fields = {
+      name, relation: document.getElementById('am-relation').value,
+      gender: document.getElementById('am-gender').value,
+      dob: document.getElementById('am-dob').value || null
+    };
+    const { data: newId, error } = await sb.rpc('vp_add_household_member', {
+      p_token: s.token, p_family_code: famCode, p_fields: fields
+    });
+    if(error || !newId){ errEl.textContent = "Couldn't add that member — check the Family Code exists and belongs to your household."; return; }
+    document.getElementById('addmemberModal').classList.remove('open');
+    filterOptionsLoaded = false;
+    await loadTree(currentTreeBranch);
+    tpCurrentNode = P[newId] || { id: newId, family_code: famCode };
+    await openEditForMemberId(newId);
+  }catch(e){
+    errEl.textContent = 'Something went wrong adding this member.';
+  }finally{
+    btn.disabled = false; btn.textContent='Add & Continue';
   }
 });
 
