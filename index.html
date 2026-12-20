@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https: blob:; font-src 'self' data: https:; connect-src 'self' https: wss:; frame-ancestors 'none'; base-uri 'self'; object-src 'none';">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Vora Parivar</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@font-face{font-family:'DM Sans';font-weight:400;font-style:normal;src:url('fonts/dmsans400.ttf') format('truetype')}
+@font-face{font-family:'DM Sans';font-weight:500;font-style:normal;src:url('fonts/dmsans500.ttf') format('truetype')}
+@font-face{font-family:'DM Sans';font-weight:600;font-style:normal;src:url('fonts/dmsans600.ttf') format('truetype')}
+@font-face{font-family:'DM Sans';font-weight:700;font-style:normal;src:url('fonts/dmsans700.ttf') format('truetype')}
+@font-face{font-family:'Playfair Display';font-weight:600;font-style:normal;src:url('fonts/playfair600.ttf') format('truetype')}
+@font-face{font-family:'Playfair Display';font-weight:700;font-style:normal;src:url('fonts/playfair700.ttf') format('truetype')}
+
+:root{
+  --bg:#FAF9F5; --surface:#FFFFFF; --surface-2:#F3F0E8; --surface-3:#EDE9DD;
+  --text:#1C1B19; --text-mute:#6B6862; --text-faint:#938D80; --line:#E4E0D3; --line-strong:#D2CCBB;
+  --navy:#1A5FAD; --navy-ink:#0B3F74; --navy-bg:#E3EEF8; --navy-bg-2:#D3E4F3;
+  --maroon:#A5386B; --maroon-ink:#6E1F44; --maroon-bg:#F6E4EE; --maroon-bg-2:#EFD1E3;
+  --gold:#A5803A; --gold-ink:#7D5F27; --gold-bg:#F2E8D3; --gold-line:#C8A96A;
+  --shadow:0 10px 30px rgba(28,27,25,0.07);
+  --shadow-sm:0 2px 8px rgba(28,27,25,0.06);
+  --radius:14px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15130F; --surface:#1F1B15; --surface-2:#272219; --surface-3:#302A1F;
+    --text:#F1ECE1; --text-mute:#AFA896; --text-faint:#847C6B; --line:#3A3326; --line-strong:#4A4232;
+    --navy:#7EACDE; --navy-ink:#CFE3F6; --navy-bg:#1C2C40; --navy-bg-2:#24374F;
+    --maroon:#E09FC2; --maroon-ink:#F5DBEA; --maroon-bg:#3A2130; --maroon-bg-2:#48283C;
+    --gold:#D9BC7C; --gold-ink:#F2E2B8; --gold-bg:#372D1C; --gold-line:#C8A96A;
+    --shadow:0 10px 30px rgba(0,0,0,0.35);
+    --shadow-sm:0 2px 8px rgba(0,0,0,0.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15130F; --surface:#1F1B15; --surface-2:#272219; --surface-3:#302A1F;
+  --text:#F1ECE1; --text-mute:#AFA896; --text-faint:#847C6B; --line:#3A3326; --line-strong:#4A4232;
+  --navy:#7EACDE; --navy-ink:#CFE3F6; --navy-bg:#1C2C40; --navy-bg-2:#24374F;
+  --maroon:#E09FC2; --maroon-ink:#F5DBEA; --maroon-bg:#3A2130; --maroon-bg-2:#48283C;
+  --gold:#D9BC7C; --gold-ink:#F2E2B8; --gold-bg:#372D1C; --gold-line:#C8A96A;
+  --shadow:0 10px 30px rgba(0,0,0,0.35);
+  --shadow-sm:0 2px 8px rgba(0,0,0,0.3);
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'DM Sans',sans-serif; font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{font-family:'Playfair Display',serif; font-weight:700; text-wrap:balance; margin:0}
+a{color:inherit}
+button{font-family:inherit}
+input,select{font-family:inherit}
+::selection{background:var(--gold-bg)}
+:focus-visible{outline:2px solid var(--gold-line); outline-offset:2px}
+.tabular{font-variant-numeric:tabular-nums}
+
+/* ---------- Top nav ---------- */
+.topnav{
+  position:sticky; top:0; z-index:100;
+  display:flex; align-items:center; gap:clamp(6px,2vw,18px);
+  padding:10px clamp(10px,3vw,40px);
+  background:var(--bg); border-bottom:1px solid var(--line);
+}
+.brand{display:flex; flex-direction:column; line-height:1.15; margin-right:auto; min-width:0}
+.brand .wordmark{font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(14px,4vw,18px); letter-spacing:.6px; text-transform:uppercase; white-space:nowrap}
+.brand .sub{font-size:clamp(8.5px,2vw,10.5px); color:var(--text-faint); letter-spacing:.4px; text-transform:uppercase; margin-top:2px; line-height:1.3}
+.navtabs{
+  display:flex; gap:2px; background:var(--surface-2); padding:3px; border-radius:11px;
+  overflow-x:auto; max-width:100%; scrollbar-width:none; flex-shrink:0;
+}
+.navtabs::-webkit-scrollbar{display:none}
+.navtab{
+  border:none; background:transparent; color:var(--text-mute);
+  font-size:clamp(11px,2.6vw,13px); font-weight:600; padding:clamp(6px,1.8vw,8px) clamp(8px,2.4vw,14px);
+  border-radius:8px; cursor:pointer; white-space:nowrap; flex-shrink:0;
+}
+.navtab.active{background:var(--surface); color:var(--text); box-shadow:var(--shadow-sm)}
+.signedtag{font-size:11px; color:var(--text-faint); white-space:nowrap; flex-shrink:0; margin-left:4px}
+.signedtag button{background:none;border:none;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:11px;padding:0;margin-left:6px}
+
+.screen{display:none; max-width:1240px; margin:0 auto; padding:clamp(14px,3vw,28px) clamp(16px,4vw,40px) 80px}
+.screen.active{display:block}
+
+/* ================= HOME ================= */
+.hero{text-align:center; padding:0 0 8px}
+.gu-blessing{
+  font-family:'Noto Sans Gujarati','DM Sans',sans-serif; font-size:clamp(15px,3.6vw,18px);
+  font-weight:600; color:var(--gold-ink); margin-bottom:8px;
+}
+.kuldevi-wrap{display:flex; justify-content:center; margin:2px 0 10px}
+.kuldevi-frame{
+  width:clamp(200px,52vw,280px); height:clamp(228px,60vw,320px); border-radius:18px; overflow:hidden;
+  border:4px solid var(--gold-line); box-shadow:var(--shadow);
+  background:var(--surface-2);
+}
+.kuldevi-frame img{width:100%; height:100%; object-fit:cover; display:block}
+@media (min-width:860px){
+  .hero{display:flex; align-items:center; justify-content:center; gap:28px; text-align:left; padding:4px 0 10px}
+  .kuldevi-wrap{margin:0; order:-1}
+  .kuldevi-frame{width:150px; height:170px}
+  .gu-blessing{margin-bottom:0; font-size:19px}
+}
+
+.home-split{max-width:460px; margin:0 auto}
+.about-card{
+  max-width:560px; margin:30px auto 0; background:var(--surface);
+  border:1.5px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow-sm);
+  padding:22px 26px;
+}
+@media (min-width:860px){
+  .home-split{max-width:1140px; display:grid; grid-template-columns:1fr 1.15fr; gap:30px; align-items:start}
+  .home-split .join-card, .home-split .about-card{max-width:none; margin:0}
+  .about-card{padding:18px 24px}
+  .about-card .seal-row{margin-bottom:10px}
+}
+.about-card .seal-row{display:flex; align-items:center; gap:14px; margin-bottom:14px}
+.about-card .seal-row svg{flex-shrink:0}
+.about-card .seal-text{font-size:11px; line-height:1.5; color:var(--text-faint)}
+.about-card .seal-text b{color:var(--gold-ink); font-weight:700; display:block; font-size:12.5px; margin-bottom:1px}
+.gu-text{
+  font-family:'Noto Sans Gujarati','DM Sans',sans-serif; font-size:14.5px; line-height:1.65;
+  color:var(--text); text-align:justify;
+}
+
+.forkwrap{position:relative; margin-top:34px}
+.forksvg{display:block; width:100%; height:70px}
+.gates{display:grid; grid-template-columns:1fr 1fr; gap:clamp(8px,2.5vw,22px)}
+.gate{
+  border-radius:var(--radius); padding:clamp(12px,3vw,20px) clamp(12px,3vw,20px);
+  border:1.5px solid var(--line); min-width:0; cursor:pointer;
+  background:var(--surface); box-shadow:var(--shadow); text-align:left;
+  display:flex; flex-direction:column; align-items:stretch; gap:clamp(6px,1.6vw,10px);
+}
+.gate.navy{border-top:4px solid var(--navy)}
+.gate.maroon{border-top:4px solid var(--maroon)}
+.gate h2{font-size:clamp(16px,4.2vw,21px); line-height:1.15}
+.gate .gstat-line{font-size:clamp(11px,2.4vw,13px); color:var(--text-mute)}
+.gate .gstat-line b{font-family:'Playfair Display',serif; font-size:clamp(14px,3.4vw,17px); color:var(--text); font-weight:700; margin-right:4px}
+.gate .btn{width:100%; justify-content:center; font-size:clamp(11.5px,2.6vw,13.5px); padding:clamp(8px,2.2vw,10px) 10px; white-space:normal; pointer-events:none}
+.btn{
+  border:none; border-radius:9px; padding:10px 16px; font-size:13.5px; font-weight:600;
+  cursor:pointer; display:inline-flex; align-items:center; gap:7px;
+}
+.btn:disabled{opacity:.55; cursor:default}
+.btn.primary.navy{background:var(--navy); color:#fff}
+.btn.primary.maroon{background:var(--maroon); color:#fff}
+.btn.ghost{background:var(--surface-2); color:var(--text)}
+.btn.outline-gold{background:transparent; border:1.5px solid var(--gold-line); color:var(--gold-ink)}
+.btn.block{width:100%; justify-content:center}
+.linkbtn{background:none; border:none; color:var(--text-mute); font-size:12.5px; font-weight:600; text-decoration:underline; cursor:pointer; padding:0}
+
+.combined{
+  margin-top:20px; border-radius:var(--radius); padding:18px 24px; text-align:center;
+  border:1.5px dashed var(--gold-line); background:var(--gold-bg);
+  display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+}
+.combined span{font-size:13.5px; color:var(--gold-ink)}
+.resrow{display:flex; gap:10px; justify-content:center; margin:30px 0 34px; flex-wrap:wrap}
+.resrow .btn{background:var(--surface-2); color:var(--text)}
+.footer{margin-top:46px; padding-top:20px; border-top:1px solid var(--line); text-align:center; color:var(--text-faint); font-size:12px}
+.footer .fline{margin-top:3px}
+
+/* ================= SIGN UP / SIGN IN ================= */
+.join-card{
+  max-width:460px; margin:34px auto 0; background:var(--surface);
+  border:1.5px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow);
+  padding:clamp(20px,5vw,30px) clamp(18px,5vw,30px);
+}
+.join-card .lgtag{color:var(--gold-ink); font-size:12px; text-align:center; margin-bottom:8px}
+.join-card h2{text-align:center; font-size:21px}
+.join-card .lgsub{text-align:center; color:var(--text-mute); font-size:13px; margin-top:6px; margin-bottom:18px}
+.join-card .field{margin-bottom:12px}
+.field .hint{text-transform:none; font-weight:500; letter-spacing:0; color:var(--text-faint)}
+.fieldnote{font-size:11px; color:var(--text-faint); margin-top:5px; line-height:1.4}
+.fline.credit{margin-top:6px; color:var(--text-faint); font-size:11px}
+.field label{display:block; font-size:11px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--text-faint); margin-bottom:6px}
+.field input{
+  width:100%; padding:11px 13px; border:1.5px solid var(--line-strong); border-radius:9px;
+  background:var(--bg); color:var(--text); font-size:14px; outline:none;
+}
+.field input:focus{border-color:var(--navy)}
+.otpgrid{display:flex; gap:8px; justify-content:center; margin:14px 0 6px}
+.otpgrid input{
+  width:42px; height:50px; text-align:center; font-size:19px; border:1.5px solid var(--line-strong);
+  border-radius:9px; background:var(--bg); color:var(--text);
+}
+.otpgrid input:focus{border-color:var(--navy); outline:none}
+.sentline{text-align:center; font-size:13px; color:var(--text-mute); margin-bottom:4px}
+.sentline b{color:var(--text)}
+.resend{text-align:center; font-size:12.5px; margin-top:12px}
+.helpline{text-align:center; font-size:12px; color:var(--text-faint); margin-top:18px}
+.formerr{text-align:center; font-size:12.5px; color:var(--maroon-ink); min-height:16px; margin-top:4px}
+.step{display:none}
+.step.active{display:block}
+
+/* ================= SEARCH / DIRECTORY ================= */
+.dirhead{display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px}
+.dirhead h2{font-size:24px}
+.countline{font-size:12.5px; color:var(--text-faint)}
+.branchchips{display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap}
+.chip{
+  border:1.5px solid var(--line-strong); background:var(--surface); color:var(--text-mute);
+  padding:7px 14px; border-radius:20px; font-size:12.5px; font-weight:600; cursor:pointer;
+}
+.chip.active{background:var(--text); color:var(--bg); border-color:var(--text)}
+.filterbar{display:grid; grid-template-columns:repeat(5,1fr) 1.2fr; gap:10px; margin-bottom:14px}
+@media (max-width:980px){.filterbar{grid-template-columns:1fr 1fr}}
+.filterbar select, .filterbar input{
+  width:100%; padding:10px 12px; border:1.5px solid var(--line-strong); border-radius:9px;
+  background:var(--surface); color:var(--text); font-size:13px;
+}
+.filterbar label{display:block; font-size:10px; font-weight:700; letter-spacing:.4px; text-transform:uppercase; color:var(--text-faint); margin-bottom:5px}
+.unmarried-toggle{display:flex; align-items:center; gap:8px; margin-bottom:20px; cursor:pointer; font-size:13px; color:var(--text-mute); width:fit-content}
+.unmarried-toggle input{width:16px; height:16px; accent-color:var(--navy); cursor:pointer}
+.results{display:flex; flex-direction:column; gap:10px}
+.rcard{display:flex; align-items:center; gap:14px; padding:13px 16px; border:1.5px solid var(--line); border-radius:12px; background:var(--surface)}
+.avatar{width:42px; height:42px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-weight:600; font-size:14px; flex-shrink:0; border:2px solid}
+.avatar.navy{background:var(--navy-bg); color:var(--navy-ink); border-color:var(--navy)}
+.avatar.maroon{background:var(--maroon-bg); color:var(--maroon-ink); border-color:var(--maroon)}
+.rname{font-weight:600; font-size:14.5px}
+.rmeta{font-size:12px; color:var(--text-faint); margin-top:2px}
+.rtags{display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; justify-content:flex-end; max-width:48%}
+.tag{font-size:11px; padding:4px 10px; border-radius:20px; background:var(--surface-2); color:var(--text-mute); white-space:nowrap}
+.tag.branch.navy{background:var(--navy-bg); color:var(--navy-ink)}
+.tag.unmarried{background:var(--gold-bg); color:var(--gold-ink); font-weight:600}
+.tag.branch.maroon{background:var(--maroon-bg); color:var(--maroon-ink)}
+.noresults{text-align:center; padding:50px 10px; color:var(--text-faint); font-size:14px}
+
+/* ================= TREE (v1: grouped household list) ================= */
+.treehead{display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:6px}
+.treehead h2{font-size:22px}
+.treesub{color:var(--text-faint); font-size:12.5px; margin-bottom:18px}
+.household{border:1.5px solid var(--line); border-radius:var(--radius); background:var(--surface); margin-bottom:14px; overflow:hidden}
+.household-head{padding:12px 16px; background:var(--surface-2); font-weight:700; font-size:13px; display:flex; justify-content:space-between; gap:10px}
+.household-head .code{font-family:'Playfair Display',serif; color:var(--gold-ink)}
+.household-rows{padding:4px 16px}
+.hrow{display:flex; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--line)}
+.hrow:last-child{border-bottom:none}
+.hrow .hname{font-weight:600; font-size:13.5px; flex:1; min-width:0}
+.hrow .hmeta{font-size:11.5px; color:var(--text-faint)}
+.hrow .hrel{font-size:10.5px; padding:3px 9px; border-radius:20px; background:var(--surface-2); color:var(--text-mute); white-space:nowrap}
+.loading{text-align:center; padding:40px; color:var(--text-faint)}
+</style>
+</head>
+<body>
+
+<div class="topnav">
+  <div class="brand">
+    <div class="wordmark">Vora Parivar</div>
+    <div class="sub">Ratanshi Dada Parivar</div>
+  </div>
+  <div class="navtabs" id="navtabs">
+    <button class="navtab active" data-screen="home">Home</button>
+    <button class="navtab" data-screen="search">Search</button>
+    <button class="navtab" data-screen="tree">Tree</button>
+  </div>
+  <div class="signedtag" id="signedtag" style="display:none"></div>
+</div>
+
+<svg style="display:none" aria-hidden="true">
+  <symbol id="swastik-icon" viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="48" fill="#FFFFFF" stroke="#A6362A" stroke-width="2.5"/>
+    <g fill="#A6362A">
+      <path d="M44,50 L44,10 L80,10 L80,22 L56,22 L56,50 Z"/>
+      <path d="M44,50 L44,10 L80,10 L80,22 L56,22 L56,50 Z" transform="rotate(90 50 50)"/>
+      <path d="M44,50 L44,10 L80,10 L80,22 L56,22 L56,50 Z" transform="rotate(180 50 50)"/>
+      <path d="M44,50 L44,10 L80,10 L80,22 L56,22 L56,50 Z" transform="rotate(270 50 50)"/>
+      <circle cx="71" cy="29" r="4.5"/>
+      <circle cx="71" cy="71" r="4.5"/>
+      <circle cx="29" cy="71" r="4.5"/>
+      <circle cx="29" cy="29" r="4.5"/>
+    </g>
+  </symbol>
+</svg>
+
+<!-- ============ HOME ============ -->
+<section class="screen active" id="screen-home">
+  <div class="hero">
+    <div class="gu-blessing">શ્રી બહુચર માતાય નમઃ</div>
+    <div class="kuldevi-wrap">
+      <div class="kuldevi-frame"><img src="kuldevi.png" alt="Shri Kuldevi Bahuchar Maa"></div>
+    </div>
+  </div>
+
+  <div class="resrow">
+    <button class="btn" onclick="window.open('preamble.pdf','_blank')">📖 Preamble</button>
+    <button class="btn" onclick="window.open('rituals.pdf','_blank')">📙 Rituals</button>
+    <button class="btn" onclick="window.open('https://maps.app.goo.gl/Wjepb8CBU3wjpQoL8?g_st=aw','_blank')">📍 Kuldevi Location</button>
+  </div>
+
+  <div class="home-split">
+    <div class="join-card">
+      <div class="step active" id="join-intro">
+        <div class="lgtag" id="join-intro-tag">🔒 Family Members Only</div>
+        <button class="btn primary navy block" id="j-opentoggle">Sign Up / Sign In →</button>
+      </div>
+
+      <div class="step" id="join-step1">
+        <div class="lgtag">🔒 Family Members Only</div>
+        <h2>Find Your Record</h2>
+        <div class="lgsub">Enter your Family No. and name as recorded with the admin.</div>
+        <div class="field">
+          <label>Name</label>
+          <input type="text" placeholder="Your full name" id="j-name">
+        </div>
+        <div class="field">
+          <label>Family No. <span class="hint">(e.g. D001 or D001A)</span></label>
+          <input type="text" placeholder="e.g. D001A" id="j-famno">
+          <div class="fieldnote">Don't have your Family No.? Get it from the family admin.</div>
+        </div>
+        <div class="field">
+          <label>Email</label>
+          <input type="email" placeholder="you@email.com" id="j-email">
+          <div class="fieldnote">A 6-digit verification code will be sent to this email.</div>
+        </div>
+        <div class="field">
+          <label>Phone No.</label>
+          <input type="tel" placeholder="98xxxxxx10" id="j-phone">
+          <div class="fieldnote">This must match the mobile number on your family record with the admin.</div>
+        </div>
+        <div class="formerr" id="j-err1"></div>
+        <button class="btn primary navy block" style="margin-top:6px" id="j-sendbtn">Send Verification Code</button>
+        <div class="resend" style="margin-top:10px"><button class="linkbtn" id="j-cancel">Cancel</button></div>
+      </div>
+
+      <div class="step" id="join-step2">
+        <div class="lgtag">🔒 Family Members Only</div>
+        <h2>Verify</h2>
+        <div class="sentline">6-digit code sent to <b id="j-sentto">you@email.com</b></div>
+        <div class="otpgrid">
+          <input maxlength="1"><input maxlength="1"><input maxlength="1">
+          <input maxlength="1"><input maxlength="1"><input maxlength="1">
+        </div>
+        <div class="formerr" id="j-err2"></div>
+        <button class="btn primary navy block" style="margin-top:4px" id="j-verifybtn">Verify &amp; Continue</button>
+        <div class="resend"><button class="linkbtn" id="j-resend">Resend code</button> &nbsp;·&nbsp; <button class="linkbtn" id="j-back">Change details</button></div>
+      </div>
+    </div>
+
+    <div class="about-card">
+      <div class="seal-row">
+        <svg width="46" height="46"><use href="#swastik-icon"/></svg>
+        <div class="seal-text">
+          <b>શ્રી ઝાલાવાડ તપગચ્છ શ્વેતાંબર મૂર્તિપૂજક</b>
+          જૈન વોરા કુટુંબ — કુળદેવી શ્રી બહુચરાજી માતાજી
+        </div>
+      </div>
+      <p class="gu-text">આપણે અર્થાત દસાડીઆ જૈન વોરા કુટુંબ મુળ રાજસ્થાન મેઘપુર, બિકાનેર વચ્ચે આવેલ પીપાવારોડના વતની. મુળે રાજપુત અને વૈષ્ણવ ધર્મના અનુયાયી હોવા છતાં 300 વર્ષ પહેલાં સ્થળાંતર કરી કુટુંબના પુર્વજો ગુજરાતમાં થરાદ ગામે આવ્યા. અહીં જૈન મુનિમહારાજનાં સંપર્કમાં આવ્યા, તેના ઉપદેશના ફળ સ્વરૂપે જૈન ધર્મ અંગીકાર કર્યો.</p>
+    </div>
+  </div>
+
+  <div class="forkwrap">
+    <svg class="forksvg" viewBox="0 0 600 70" preserveAspectRatio="none">
+      <path d="M300 0 L300 20 L150 20 L150 70" fill="none" stroke="#C8A96A" stroke-width="2"/>
+      <path d="M300 0 L300 20 L450 20 L450 70" fill="none" stroke="#C8A96A" stroke-width="2"/>
+      <circle cx="300" cy="2" r="5" fill="#C8A96A"/>
+    </svg>
+    <div class="gates">
+      <div class="gate navy" data-goto="tree" data-branch="dhrangadhra" role="button" tabindex="0">
+        <h2>Dhrangadhra</h2>
+        <div class="gstat-line"><b class="tabular">243</b> Members</div>
+        <button class="btn primary navy" data-goto="tree" data-branch="dhrangadhra">View Family Tree</button>
+      </div>
+      <div class="gate maroon" data-goto="tree" data-branch="zinzuwada" role="button" tabindex="0">
+        <h2>Zinzuwada</h2>
+        <div class="gstat-line"><b class="tabular">640</b> Members</div>
+        <button class="btn primary maroon" data-goto="tree" data-branch="zinzuwada">View Family Tree</button>
+      </div>
+    </div>
+    <div class="combined">
+      <span>Looking for someone across <b>both</b> branches?</span>
+      <button class="btn outline-gold" data-goto="search" data-branch="all">View Combined Family Directory</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div>info@voraparivar.in · for access issues or corrections</div>
+    <div class="fline">Vora Parivar · a private family record, not for public circulation</div>
+    <div class="fline credit">Developed by AnyApps</div>
+  </div>
+</section>
+
+<!-- ============ SEARCH / DIRECTORY ============ -->
+<section class="screen" id="screen-search">
+  <div class="dirhead">
+    <h2>Family Directory</h2>
+    <div class="countline tabular" id="resultcount">Loading…</div>
+  </div>
+  <div class="branchchips" id="branchchips">
+    <button class="chip active" data-branch="all">All Branches</button>
+    <button class="chip" data-branch="dhrangadhra">Dhrangadhra</button>
+    <button class="chip" data-branch="zinzuwada">Zinzuwada</button>
+  </div>
+  <div class="filterbar">
+    <div><label>Country</label><select id="f-country"><option value="">All</option></select></div>
+    <div><label>State</label><select id="f-state"><option value="">All</option></select></div>
+    <div><label>City</label><select id="f-city"><option value="">All</option></select></div>
+    <div><label>Business Type</label><select id="f-biztype"><option value="">All</option></select></div>
+    <div></div>
+    <div><label>Name</label><input type="text" id="f-name" placeholder="Search by name..."></div>
+  </div>
+  <label class="unmarried-toggle">
+    <input type="checkbox" id="f-unmarried">
+    <span>Show unmarried members only</span>
+  </label>
+  <div class="results" id="results"></div>
+</section>
+
+<!-- ============ TREE ============ -->
+<section class="screen" id="screen-tree">
+  <div class="treehead">
+    <h2 id="treetitle">Dhrangadhra Branch</h2>
+    <div class="branchchips" id="treechips" style="margin:0">
+      <button class="chip active" data-branch="dhrangadhra">Dhrangadhra</button>
+      <button class="chip" data-branch="zinzuwada">Zinzuwada</button>
+    </div>
+  </div>
+  <div class="treesub">Grouped by household (Family Code) · generation shown per person</div>
+  <div id="treewrap"><div class="loading">Loading…</div></div>
+</section>
+
+<script>
+const sb = supabase.createClient('https://jqqnnkzozjskziaizajg.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpxcW5ua3pvempza3ppYWl6YWpnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI5Mjk1ODAsImV4cCI6MjA4ODUwNTU4MH0.sEYeWnm0dvuw8bLSVnQhqmgV8LB-pELjpuVIa3Us1Gg');
+
+// ---------- session ----------
+function getSession(){
+  try { return JSON.parse(localStorage.getItem('vp_session')||'null'); } catch(e){ return null; }
+}
+function setSession(s){ localStorage.setItem('vp_session', JSON.stringify(s)); }
+function clearSession(){ localStorage.removeItem('vp_session'); }
+function isSignedIn(){ return !!getSession(); }
+
+function refreshSignedTag(){
+  const s = getSession();
+  const tag = document.getElementById('signedtag');
+  const introTag = document.getElementById('join-intro-tag');
+  const openBtn = document.getElementById('j-opentoggle');
+  if(s){
+    tag.style.display = '';
+    tag.innerHTML = 'Signed in as <b>'+escapeHtml(s.name)+'</b> <button id="signout-btn">Sign out</button>';
+    document.getElementById('signout-btn').addEventListener('click', ()=>{
+      clearSession(); refreshSignedTag(); showScreen('home');
+    });
+    if(introTag) introTag.textContent = '✅ Signed in as '+s.name;
+    if(openBtn) openBtn.style.display = 'none';
+  } else {
+    tag.style.display = 'none';
+    if(introTag) introTag.textContent = '🔒 Family Members Only';
+    if(openBtn) openBtn.style.display = '';
+  }
+}
+function escapeHtml(s){
+  const d = document.createElement('div'); d.textContent = s==null?'':String(s); return d.innerHTML;
+}
+
+// ---------- nav ----------
+const GATED_SCREENS = ['search','tree'];
+let pendingAfterSignIn = null;
+
+function showScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('active', s.id==='screen-'+name));
+  document.querySelectorAll('.navtab').forEach(t=>t.classList.toggle('active', t.dataset.screen===name));
+}
+function requireSignIn(pendingAction){
+  showScreen('home');
+  document.getElementById('join-intro').classList.remove('active');
+  document.getElementById('join-step1').classList.add('active');
+  document.querySelector('.home-split').scrollIntoView({behavior:'smooth', block:'start'});
+  pendingAfterSignIn = pendingAction || null;
+}
+
+document.getElementById('navtabs').addEventListener('click', e=>{
+  const b=e.target.closest('.navtab'); if(!b) return;
+  if(GATED_SCREENS.includes(b.dataset.screen) && !isSignedIn()){ requireSignIn({screen:b.dataset.screen}); return; }
+  showScreen(b.dataset.screen);
+  if(b.dataset.screen==='search') loadSearchScreen();
+  if(b.dataset.screen==='tree') loadTree(currentTreeBranch);
+});
+document.querySelectorAll('[data-goto]').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    if(GATED_SCREENS.includes(b.dataset.goto) && !isSignedIn()){
+      requireSignIn({screen:b.dataset.goto, branch:b.dataset.branch});
+      return;
+    }
+    showScreen(b.dataset.goto);
+    if(b.dataset.goto==='search'){
+      if(b.dataset.branch){
+        document.querySelectorAll('#branchchips .chip').forEach(c=>c.classList.toggle('active', c.dataset.branch===b.dataset.branch));
+      }
+      loadSearchScreen();
+    }
+    if(b.dataset.goto==='tree' && b.dataset.branch){
+      document.querySelectorAll('#treechips .chip').forEach(c=>c.classList.toggle('active', c.dataset.branch===b.dataset.branch));
+      loadTree(b.dataset.branch);
+    }
+  });
+});
+
+// ---------- sign up / sign in ----------
+document.getElementById('j-opentoggle').addEventListener('click', ()=>{
+  document.getElementById('join-intro').classList.remove('active');
+  document.getElementById('join-step1').classList.add('active');
+});
+document.getElementById('j-cancel').addEventListener('click', ()=>{
+  document.getElementById('join-step1').classList.remove('active');
+  document.getElementById('join-intro').classList.add('active');
+});
+document.getElementById('j-back').addEventListener('click', ()=>{
+  document.getElementById('join-step2').classList.remove('active');
+  document.getElementById('join-step1').classList.add('active');
+});
+
+async function sendCode(){
+  const err = document.getElementById('j-err1'); err.textContent='';
+  const name = document.getElementById('j-name').value.trim();
+  const famno = document.getElementById('j-famno').value.trim();
+  const email = document.getElementById('j-email').value.trim();
+  const phone = document.getElementById('j-phone').value.trim();
+  if(!name || !famno){ err.textContent='Enter your name and Family No.'; return; }
+  const btn = document.getElementById('j-sendbtn');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try{
+    const { data, error } = await sb.rpc('vp_request_login_code', {
+      p_family_code: famno, p_name: name, p_email: email || null, p_phone: phone || null
+    });
+    if(error) throw error;
+    if(!data){
+      err.textContent = "We couldn't match that Family No. and name, or the phone number doesn't match our record. Contact the admin at info@voraparivar.in.";
+      return;
+    }
+    document.getElementById('j-sentto').textContent = email || 'your email on file';
+    document.getElementById('join-step1').classList.remove('active');
+    document.getElementById('join-step2').classList.add('active');
+  }catch(e){
+    err.textContent = 'Something went wrong. Please try again.';
+  }finally{
+    btn.disabled = false; btn.textContent = 'Send Verification Code';
+  }
+}
+document.getElementById('j-sendbtn').addEventListener('click', sendCode);
+document.getElementById('j-resend').addEventListener('click', sendCode);
+
+document.getElementById('j-verifybtn').addEventListener('click', async ()=>{
+  const err = document.getElementById('j-err2'); err.textContent='';
+  const name = document.getElementById('j-name').value.trim();
+  const famno = document.getElementById('j-famno').value.trim();
+  const code = [...document.querySelectorAll('.otpgrid input')].map(i=>i.value).join('');
+  if(code.length !== 6){ err.textContent='Enter the 6-digit code.'; return; }
+  const btn = document.getElementById('j-verifybtn');
+  btn.disabled = true; btn.textContent='Verifying…';
+  try{
+    const { data: token, error } = await sb.rpc('vp_verify_login_code', {
+      p_family_code: famno, p_name: name, p_code: code
+    });
+    if(error) throw error;
+    if(!token){ err.textContent = 'Incorrect or expired code.'; return; }
+    setSession({ token, name, familyCode: famno });
+    refreshSignedTag();
+    document.getElementById('join-step2').classList.remove('active');
+    document.getElementById('join-intro').classList.add('active');
+    if(pendingAfterSignIn){
+      const p = pendingAfterSignIn; pendingAfterSignIn = null;
+      showScreen(p.screen);
+      if(p.screen==='search'){
+        if(p.branch) document.querySelectorAll('#branchchips .chip').forEach(c=>c.classList.toggle('active', c.dataset.branch===p.branch));
+        loadSearchScreen();
+      }
+      if(p.screen==='tree' && p.branch){
+        document.querySelectorAll('#treechips .chip').forEach(c=>c.classList.toggle('active', c.dataset.branch===p.branch));
+        loadTree(p.branch);
+      }
+    }
+  }catch(e){
+    err.textContent = 'Something went wrong. Please try again.';
+  }finally{
+    btn.disabled = false; btn.textContent='Verify & Continue';
+  }
+});
+document.querySelectorAll('.otpgrid input').forEach((el,i,arr)=>{
+  el.addEventListener('input', ()=>{ if(el.value && arr[i+1]) arr[i+1].focus(); });
+});
+
+// ---------- directory search (live) ----------
+let activeBranch='all';
+let filterOptionsLoaded=false;
+document.getElementById('branchchips').addEventListener('click', e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  document.querySelectorAll('#branchchips .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active'); activeBranch=c.dataset.branch; runSearch();
+});
+['f-country','f-state','f-city','f-biztype','f-name'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', runSearch);
+  document.getElementById(id).addEventListener('change', runSearch);
+});
+document.getElementById('f-unmarried').addEventListener('change', runSearch);
+
+function fillSelect(id, values){
+  const sel=document.getElementById(id);
+  sel.innerHTML = '<option value="">All</option>';
+  (values||[]).forEach(v=>{
+    const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o);
+  });
+}
+
+async function loadSearchScreen(){
+  const s = getSession(); if(!s) return;
+  if(!filterOptionsLoaded){
+    const { data, error } = await sb.rpc('vp_get_filter_options', { p_token: s.token });
+    if(!error && data){
+      fillSelect('f-country', data.countries);
+      fillSelect('f-state', data.states);
+      fillSelect('f-city', data.cities);
+      fillSelect('f-biztype', data.business_types);
+      filterOptionsLoaded = true;
+    }
+  }
+  runSearch();
+}
+
+function initials(n){
+  const w=(n||'').replace(/[A-Z]\.\s*/g,'').trim().split(/\s+/);
+  return w.length>=2?(w[0][0]+w[w.length-1][0]).toUpperCase():(n||'').slice(0,2).toUpperCase();
+}
+
+async function runSearch(){
+  const s = getSession(); if(!s) return;
+  const wrap=document.getElementById('results');
+  wrap.innerHTML = '<div class="loading">Searching…</div>';
+  const params = {
+    p_token: s.token,
+    p_branch: activeBranch==='all' ? null : activeBranch,
+    p_country: document.getElementById('f-country').value || null,
+    p_state: document.getElementById('f-state').value || null,
+    p_city: document.getElementById('f-city').value || null,
+    p_business_type: document.getElementById('f-biztype').value || null,
+    p_name: document.getElementById('f-name').value.trim() || null,
+    p_unmarried_only: document.getElementById('f-unmarried').checked
+  };
+  const { data, error } = await sb.rpc('vp_search_members', params);
+  if(error){ wrap.innerHTML = '<div class="noresults">Something went wrong loading results.</div>'; return; }
+  const rows = data || [];
+  document.getElementById('resultcount').textContent = 'Showing '+rows.length+' members';
+  if(!rows.length){
+    wrap.innerHTML = '<div class="noresults">No one matches these filters yet — try clearing one.</div>'; return;
+  }
+  wrap.innerHTML='';
+  rows.forEach(p=>{
+    const unmarried = (p.relation||'').toLowerCase().includes('unmarried');
+    const div=document.createElement('div'); div.className='rcard';
+    div.innerHTML=
+      '<div class="avatar '+p.branch+'">'+escapeHtml(initials(p.name))+'</div>'+
+      '<div><div class="rname">'+escapeHtml(p.name)+'</div>'+
+      '<div class="rmeta">Gen '+(p.generation??'?')+(p.city?' &middot; '+escapeHtml(p.city):'')+(p.country?', '+escapeHtml(p.country):'')+'</div></div>'+
+      '<div class="rtags">'+
+        '<span class="tag branch '+p.branch+'">'+(p.branch==='dhrangadhra'?'Dhrangadhra':'Zinzuwada')+'</span>'+
+        (unmarried?'<span class="tag unmarried">Unmarried</span>':'')+
+        (p.business_type?'<span class="tag">'+escapeHtml(p.business_type)+'</span>':'')+
+      '</div>';
+    wrap.appendChild(div);
+  });
+}
+
+// ---------- tree (grouped household list) ----------
+let currentTreeBranch = 'dhrangadhra';
+document.getElementById('treechips').addEventListener('click', e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  document.querySelectorAll('#treechips .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active'); loadTree(c.dataset.branch);
+});
+
+function ageFromDob(dob){
+  if(!dob) return null;
+  const d = new Date(dob), now = new Date();
+  let age = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if(m < 0 || (m===0 && now.getDate() < d.getDate())) age--;
+  return age;
+}
+
+async function loadTree(branch){
+  currentTreeBranch = branch;
+  const titles={dhrangadhra:"Dhrangadhra Branch", zinzuwada:"Zinzuwada Branch"};
+  document.getElementById('treetitle').textContent = titles[branch] || branch;
+  const s = getSession(); if(!s) return;
+  const wrap = document.getElementById('treewrap');
+  wrap.innerHTML = '<div class="loading">Loading…</div>';
+  const { data, error } = await sb.rpc('vp_get_tree', { p_token: s.token, p_branch: branch });
+  if(error){ wrap.innerHTML = '<div class="noresults">Something went wrong loading the tree.</div>'; return; }
+  const rows = data || [];
+  const households = {};
+  rows.forEach(r=>{
+    (households[r.family_code] = households[r.family_code] || []).push(r);
+  });
+  const codes = Object.keys(households).sort();
+  if(!codes.length){ wrap.innerHTML = '<div class="noresults">No members found for this branch yet.</div>'; return; }
+  wrap.innerHTML = codes.map(code=>{
+    const members = households[code].sort((a,b)=>(a.generation||0)-(b.generation||0));
+    const rowsHtml = members.map(m=>{
+      const age = ageFromDob(m.dob);
+      return '<div class="hrow">'+
+        '<div class="hname">'+escapeHtml(m.name)+'</div>'+
+        '<div class="hmeta">'+(m.city?escapeHtml(m.city)+' &middot; ':'')+(age!=null?'Age '+age:'')+'</div>'+
+        '<div class="hrel">'+escapeHtml((m.relation||'').replace(' - flagged','').replace(' - needs manual review',''))+'</div>'+
+      '</div>';
+    }).join('');
+    return '<div class="household"><div class="household-head"><span class="code">'+escapeHtml(code)+'</span><span>Gen '+(members[0].generation??'?')+'</span></div><div class="household-rows">'+rowsHtml+'</div></div>';
+  }).join('');
+}
+
+// ---------- init ----------
+refreshSignedTag();
+</script>
+</body>
+</html>

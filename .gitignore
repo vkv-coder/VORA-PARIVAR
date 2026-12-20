@@ -1,0 +1,4 @@
+scripts/*.sql
+node_modules/
+*.log
+supabase/.temp/
