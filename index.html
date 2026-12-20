@@ -457,12 +457,33 @@ input,select{font-family:inherit}
 
 <div class="treeprofile" id="treeprofile">
   <div class="box">
-    <h3 id="tp-name"></h3>
-    <div class="pf"><div class="pl">Family Code</div><div id="tp-code"></div></div>
-    <div class="pf"><div class="pl">Relation</div><div id="tp-relation"></div></div>
-    <div class="pf"><div class="pl">Generation</div><div id="tp-gen"></div></div>
-    <div class="pf"><div class="pl">City</div><div id="tp-city"></div></div>
-    <button class="btn ghost closebtn" id="tp-close">Close</button>
+    <div id="tp-view">
+      <h3 id="tp-name"></h3>
+      <div class="pf"><div class="pl">Family Code</div><div id="tp-code"></div></div>
+      <div class="pf"><div class="pl">Relation</div><div id="tp-relation"></div></div>
+      <div class="pf"><div class="pl">Generation</div><div id="tp-gen"></div></div>
+      <div class="pf"><div class="pl">City</div><div id="tp-city"></div></div>
+      <button class="btn outline-gold" id="tp-edit-btn" style="display:none; margin-top:12px">✎ Edit details (Admin)</button>
+      <button class="btn ghost closebtn" id="tp-close">Close</button>
+    </div>
+    <div id="tp-editform" style="display:none">
+      <h3>Edit Member (Admin)</h3>
+      <div class="field"><label>Name</label><input type="text" id="te-name"></div>
+      <div class="field"><label>Relation</label><input type="text" id="te-relation"></div>
+      <div class="field"><label>Family Code</label><input type="text" id="te-family_code"></div>
+      <div class="field"><label>City</label><input type="text" id="te-city"></div>
+      <div class="field"><label>State</label><input type="text" id="te-state"></div>
+      <div class="field"><label>Country</label><input type="text" id="te-country"></div>
+      <div class="field"><label>Mobile</label><input type="text" id="te-mobile_onfile"></div>
+      <div class="field"><label>Email</label><input type="text" id="te-email"></div>
+      <div class="field"><label>Business Type</label><input type="text" id="te-business_type"></div>
+      <div class="field"><label>Company Name</label><input type="text" id="te-company_name"></div>
+      <div class="field"><label>Education</label><input type="text" id="te-education"></div>
+      <div class="field"><label>Occupation Status</label><input type="text" id="te-occupation_status"></div>
+      <div id="tp-edit-err" style="color:var(--maroon,#8a1f2b); font-size:12.5px; margin-bottom:8px"></div>
+      <button class="btn primary navy" id="tp-save-btn">Save</button>
+      <button class="btn ghost closebtn" id="tp-cancel-btn">Cancel</button>
+    </div>
   </div>
 </div>
 
@@ -476,6 +497,15 @@ function getSession(){
 function setSession(s){ localStorage.setItem('vp_session', JSON.stringify(s)); }
 function clearSession(){ localStorage.removeItem('vp_session'); }
 function isSignedIn(){ return !!getSession(); }
+
+// D019 and Z124 are permanently flagged is_admin in the database (vp_members.is_admin).
+// Every time either signs in, this picks that up automatically — no separate admin tab needed.
+async function syncAdminFlag(){
+  const s = getSession(); if(!s) return;
+  const { data, error } = await sb.rpc('vp_whoami', { p_token: s.token });
+  if(error || !data || !data.length) return;
+  setSession({ ...s, isAdmin: !!data[0].is_admin });
+}
 
 function refreshSignedTag(){
   const s = getSession();
@@ -602,6 +632,7 @@ document.getElementById('j-verifybtn').addEventListener('click', async ()=>{
     if(error) throw error;
     if(!token){ err.textContent = 'Incorrect or expired code.'; return; }
     setSession({ token, name, familyCode: famno });
+    await syncAdminFlag();
     refreshSignedTag();
     document.getElementById('join-step2').classList.remove('active');
     document.getElementById('join-intro').classList.add('active');
@@ -884,17 +915,71 @@ function renderTreeSvg(){
   return {W,H};
 }
 
+let tpCurrentNode = null;
 function openTreeProfile(node){
+  tpCurrentNode = node;
+  document.getElementById('tp-view').style.display = '';
+  document.getElementById('tp-editform').style.display = 'none';
   document.getElementById('tp-name').textContent = node.name||'';
   document.getElementById('tp-code').textContent = node.family_code || '—';
   document.getElementById('tp-relation').textContent = (node.relation||'—').replace(' - flagged','').replace(' - needs manual review','');
   document.getElementById('tp-gen').textContent = node.id===ROOT_ID ? 'Ancestor' : (node.generation??'—');
   const age = ageFromDob(node.dob);
   document.getElementById('tp-city').textContent = (node.city||'—') + (age!=null?' · Age '+age:'');
+  const session = getSession();
+  document.getElementById('tp-edit-btn').style.display = (session && session.isAdmin && node.id!==ROOT_ID) ? '' : 'none';
   document.getElementById('treeprofile').classList.add('open');
 }
 document.getElementById('tp-close').addEventListener('click', ()=>document.getElementById('treeprofile').classList.remove('open'));
 document.getElementById('treeprofile').addEventListener('click', e=>{ if(e.target.id==='treeprofile') e.currentTarget.classList.remove('open'); });
+
+// ---------- admin inline edit (no separate admin tab — only D019/Z124 see this button) ----------
+const ADMIN_EDIT_FIELDS = ['name','relation','family_code','city','state','country','mobile_onfile','email','business_type','company_name','education','occupation_status'];
+
+document.getElementById('tp-edit-btn').addEventListener('click', async ()=>{
+  const s = getSession(); if(!s || !tpCurrentNode) return;
+  const errEl = document.getElementById('tp-edit-err'); errEl.textContent='';
+  const btn = document.getElementById('tp-edit-btn'); btn.disabled = true;
+  try{
+    const { data, error } = await sb.rpc('vp_admin_search', { p_token: s.token, p_q: tpCurrentNode.family_code });
+    if(error) throw error;
+    const full = (data||[]).find(r=>r.id===tpCurrentNode.id);
+    if(!full){ errEl.textContent='Could not load full record.'; return; }
+    ADMIN_EDIT_FIELDS.forEach(f=>{ document.getElementById('te-'+f).value = full[f]||''; });
+    document.getElementById('tp-view').style.display = 'none';
+    document.getElementById('tp-editform').style.display = '';
+  }catch(e){
+    errEl.textContent = 'Something went wrong loading the record.';
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('tp-cancel-btn').addEventListener('click', ()=>{
+  document.getElementById('tp-editform').style.display = 'none';
+  document.getElementById('tp-view').style.display = '';
+});
+
+document.getElementById('tp-save-btn').addEventListener('click', async ()=>{
+  const s = getSession(); if(!s || !tpCurrentNode) return;
+  const errEl = document.getElementById('tp-edit-err'); errEl.textContent='';
+  const btn = document.getElementById('tp-save-btn'); btn.disabled = true; btn.textContent='Saving…';
+  try{
+    const fields = {};
+    ADMIN_EDIT_FIELDS.forEach(f=>{ fields[f] = document.getElementById('te-'+f).value.trim() || null; });
+    const { data, error } = await sb.rpc('vp_admin_update_member', {
+      p_token: s.token, p_member_id: tpCurrentNode.id, p_fields: fields
+    });
+    if(error || !data){ errEl.textContent = 'Save failed. Please try again.'; return; }
+    document.getElementById('treeprofile').classList.remove('open');
+    filterOptionsLoaded = false;
+    await loadTree(currentTreeBranch);
+  }catch(e){
+    errEl.textContent = 'Something went wrong saving.';
+  }finally{
+    btn.disabled = false; btn.textContent='Save';
+  }
+});
 
 function setTransform(){
   document.getElementById('treeviewport').style.transform = 'translate('+tx+'px,'+ty+'px) scale('+scl+')';
@@ -973,6 +1058,7 @@ async function loadTree(branch){
 
 // ---------- init ----------
 refreshSignedTag();
+syncAdminFlag().then(refreshSignedTag);
 </script>
 </body>
 </html>
