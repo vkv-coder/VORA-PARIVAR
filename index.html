@@ -994,6 +994,51 @@ function buildGraph(rows){
     (CHILDREN[parentHeadId]=CHILDREN[parentHeadId]||[]).push(headId);
     PARENT[headId]=parentHeadId;
   });
+
+  // Married-brother codes (D039A, D039B, D039C) whose bare code (D039) was
+  // never itself assigned to anyone -- their shared father has no row of
+  // his own (often because he has passed away and nothing else is known
+  // about him). Rather than leave each brother as his own disconnected
+  // top-level branch, infer the father from the naming convention (their
+  // own name's last token) and synthesize a display-only node for him so
+  // the brothers still render clustered together. Nothing is written to
+  // the database for this -- it exists only in this rendered graph.
+  const orphanGroups = {};
+  Object.keys(byCode).forEach(code=>{
+    const m = code.match(/^([A-Z]+\d+)([A-Z]+)$/);
+    if(!m || byCode[m[1]]) return; // not suffixed, or the bare code exists
+    const headId = headOf[code];
+    const tokens = (P[headId].name||'').trim().split(/\s+/).filter(t=>t);
+    if(tokens.length<2) return;
+    const fatherTok = tokens[tokens.length-1].toUpperCase();
+    (orphanGroups[m[1]]=orphanGroups[m[1]]||[]).push({headId, fatherTok});
+  });
+  Object.keys(orphanGroups).forEach(baseCode=>{
+    // Partition by inferred father name first -- e.g. D039A/B might share
+    // father Gunvantlal while D039C (also missing a bare D039) belongs to
+    // an unrelated Nitinkumar; each real sibling set gets its own virtual
+    // father instead of one mismatch blocking the whole base code.
+    const byFather = {};
+    orphanGroups[baseCode].forEach(g=>{ (byFather[g.fatherTok]=byFather[g.fatherTok]||[]).push(g); });
+    Object.keys(byFather).forEach(fatherTok=>{
+      const group = byFather[fatherTok];
+      if(group.length<2) return; // only worth inferring for an actual sibling group
+      const sonGens = group.map(g=>P[g.headId].generation).filter(g=>g!=null);
+      if(!sonGens.length) return;
+      const vGen = Math.min(...sonGens) - 1;
+      const vId = '__VFATHER_'+baseCode+'_'+fatherTok+'__';
+      P[vId] = {id:vId, name: toTitle(fatherTok), relation:'Ancestor (inferred from siblings, deceased)', generation: vGen, gender:'M', is_deceased:true};
+      if(GEN_MIN==null || vGen < GEN_MIN) GEN_MIN = vGen;
+      group.forEach(g=>{
+        PARENT[g.headId] = vId;
+        const idx = (CHILDREN[ROOT_ID]||[]).indexOf(g.headId);
+        if(idx>=0) CHILDREN[ROOT_ID].splice(idx,1);
+      });
+      CHILDREN[vId] = group.map(g=>g.headId);
+      (CHILDREN[ROOT_ID]=CHILDREN[ROOT_ID]||[]).push(vId);
+      PARENT[vId] = ROOT_ID;
+    });
+  });
 }
 
 function leafW(id, vis){
