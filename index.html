@@ -908,11 +908,11 @@ function buildGraph(rows){
 
 function leafW(id, vis){
   vis = vis||new Set();
-  if(vis.has(id)) return 1;
+  if(vis.has(id)) return 1 + (SPOUSE[id]?1:0);
   vis.add(id);
   const kids = CHILDREN[id]||[];
-  if(!kids.length) return 1;
-  return kids.reduce((s,c)=>s+leafW(c,vis),0);
+  const base = kids.length ? kids.reduce((s,c)=>s+leafW(c,vis),0) : 1;
+  return base + (SPOUSE[id]?1:0);
 }
 
 function placeNodes(rootId){
@@ -938,7 +938,15 @@ function placeNodes(rootId){
       const cy = y+NH+VG;
       kids.forEach((cid,i)=>{
         const w = lws[i]*(NW+HG);
-        place(cid, cx+(w-NW)/2, cy);
+        // A child with a spouse needs its pair (spouse+gap+child) centered in
+        // the slot, not the bare child box — the spouse renders entirely to
+        // the child's left, so centering the child alone under-reserves the
+        // left side and the spouse box collides with the previous sibling.
+        const hasSp = !!SPOUSE[cid];
+        const pairW = hasSp ? (2*NW+HG+10) : NW;
+        const pairLeft = cx + (w-pairW)/2;
+        const childX = hasSp ? (pairLeft + NW + HG + 10) : pairLeft;
+        place(cid, childX, cy);
         cx += w;
       });
     }
