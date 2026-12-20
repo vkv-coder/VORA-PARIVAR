@@ -1220,13 +1220,28 @@ function renderTreeSvg(){
   return {W,H};
 }
 
+function findSpouseOf(id){
+  for(const headId in SPOUSE){ if(SPOUSE[headId]===id) return headId; }
+  return null;
+}
 function showLineageBar(node){
   const bar = document.getElementById('lineagebar');
   const chain = document.getElementById('lineagechain');
   if(node.id===ROOT_ID){
     chain.innerHTML = '<b>Ratanshi Dada</b>';
   } else {
-    const names = [displayFirstName(node.name)].concat((node.lineage||[]).map(toTitle));
+    let names = [displayFirstName(node.name)];
+    // A wife's stored ancestor chain is literally copied from her husband's
+    // own (not re-derived for her), so it never includes his name -- "Usha"
+    // followed straight by "Kantilal" (her father-in-law) wrongly reads as
+    // Usha being his own daughter. Insert the husband as the missing link.
+    // A mother's copied chain already starts with her husband (he's the
+    // first ancestor on her son's chain), so no insertion is needed there.
+    if(/^WIFE/i.test(node.relation||'')){
+      const husbandId = findSpouseOf(node.id);
+      if(husbandId!=null && P[husbandId]) names.push(displayFirstName(P[husbandId].name));
+    }
+    names = names.concat((node.lineage||[]).map(toTitle));
     chain.innerHTML = names.map((n,i)=> (i===0?'<b>':'')+escapeHtml(n)+(i===0?'</b>':'')).join('<span class="arrow">&rarr;</span>');
   }
   bar.style.display = 'flex';
