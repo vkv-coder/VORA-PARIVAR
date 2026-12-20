@@ -492,6 +492,11 @@ input,select{font-family:inherit}
       <div class="pf"><div class="pl">Status</div><div id="tp-status"></div></div>
       <div class="pf"><div class="pl">Phone</div><div id="tp-phone"></div></div>
       <button class="btn outline-gold" id="tp-edit-btn" style="display:none; margin-top:12px">✎ Edit details</button>
+      <div id="tp-addrow" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:8px">
+        <button class="btn ghost" id="tp-add-spouse" style="display:none">+ Add Spouse</button>
+        <button class="btn ghost" id="tp-add-child" style="display:none">+ Add Child</button>
+        <button class="btn ghost" id="tp-add-parent" style="display:none">+ Add Parent</button>
+      </div>
       <button class="btn ghost closebtn" id="tp-close">Close</button>
     </div>
     <div id="tp-editform" style="display:none">
@@ -550,6 +555,8 @@ input,select{font-family:inherit}
         <option value="WIFE of HEAD">Wife (marrying in)</option>
         <option value="SON (unmarried)">Son (unmarried)</option>
         <option value="DAUGHTER (unmarried) of HEAD">Daughter (unmarried)</option>
+        <option value="MOTHER">Mother (living with this household)</option>
+        <option value="FATHER">Father (living with this household)</option>
       </select>
     </div>
     <div class="fieldrow2">
@@ -1248,9 +1255,26 @@ function openTreeProfile(node){
   if(node.is_deceased) statusBits.push('Deceased');
   document.getElementById('tp-status').textContent = statusBits.length ? statusBits.join(' · ') : '—';
   document.getElementById('tp-phone').textContent = node.mobile_onfile || '—';
-  document.getElementById('tp-edit-btn').style.display = canEditNode(node) ? '' : 'none';
+  const editable = canEditNode(node);
+  document.getElementById('tp-edit-btn').style.display = editable ? '' : 'none';
+  const isHeadLike = node.relation==='HEAD' || /\(married\)/i.test(node.relation||'');
+  document.getElementById('tp-add-spouse').style.display = (editable && isHeadLike && !SPOUSE[node.id]) ? '' : 'none';
+  document.getElementById('tp-add-child').style.display = editable ? '' : 'none';
+  document.getElementById('tp-add-parent').style.display = (editable && isHeadLike && !(ATTACHED_PARENT[node.id]&&ATTACHED_PARENT[node.id].length)) ? '' : 'none';
   document.getElementById('treeprofile').classList.add('open');
 }
+document.getElementById('tp-add-spouse').addEventListener('click', ()=>{
+  if(!tpCurrentNode) return;
+  openAddMemberModal({ familyCode: tpCurrentNode.family_code, lockCode: true, relation:'WIFE of HEAD', gender:'F' });
+});
+document.getElementById('tp-add-child').addEventListener('click', ()=>{
+  if(!tpCurrentNode) return;
+  openAddMemberModal({ familyCode: tpCurrentNode.family_code, lockCode: true, relation:'SON (unmarried)', gender:'M' });
+});
+document.getElementById('tp-add-parent').addEventListener('click', ()=>{
+  if(!tpCurrentNode) return;
+  openAddMemberModal({ familyCode: tpCurrentNode.family_code, lockCode: true, relation:'MOTHER', gender:'F' });
+});
 document.getElementById('tp-close').addEventListener('click', ()=>document.getElementById('treeprofile').classList.remove('open'));
 document.getElementById('treeprofile').addEventListener('click', e=>{ if(e.target.id==='treeprofile') e.currentTarget.classList.remove('open'); });
 
@@ -1323,21 +1347,25 @@ document.getElementById('tp-save-btn').addEventListener('click', async ()=>{
 });
 
 // ---------- add member ----------
-document.getElementById('tree-addmember').addEventListener('click', ()=>{
+function openAddMemberModal(opts){
+  opts = opts || {};
   const s = getSession();
   if(!s){ requireSignIn(null); return; }
   document.getElementById('am-err').textContent='';
   document.getElementById('am-name').value='';
   document.getElementById('am-dob').value='';
-  document.getElementById('am-relation').value='WIFE of HEAD';
-  document.getElementById('am-gender').value='F';
+  document.getElementById('am-relation').value = opts.relation || 'WIFE of HEAD';
+  document.getElementById('am-gender').value = opts.gender || 'F';
   const fcEl = document.getElementById('am-family_code');
-  fcEl.value = s.familyCode||'';
-  fcEl.readOnly = !s.isAdmin;
+  fcEl.value = opts.familyCode || s.familyCode || '';
+  fcEl.readOnly = opts.lockCode!==undefined ? opts.lockCode : !s.isAdmin;
+  document.getElementById('treeprofile').classList.remove('open');
   document.getElementById('addmemberModal').classList.add('open');
-});
+}
+document.getElementById('tree-addmember').addEventListener('click', ()=>openAddMemberModal());
 document.getElementById('am-relation').addEventListener('change', e=>{
-  document.getElementById('am-gender').value = e.target.value==='SON (unmarried)' ? 'M' : 'F';
+  const v = e.target.value;
+  document.getElementById('am-gender').value = (v==='SON (unmarried)' || v==='FATHER') ? 'M' : 'F';
 });
 document.getElementById('am-cancel-btn').addEventListener('click', ()=>document.getElementById('addmemberModal').classList.remove('open'));
 document.getElementById('addmemberModal').addEventListener('click', e=>{ if(e.target.id==='addmemberModal') e.currentTarget.classList.remove('open'); });
