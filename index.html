@@ -860,6 +860,18 @@ function displayFirstName(fullName){
   const pick = personal[0] || tokens[0] || '';
   return toTitle(pick);
 }
+// Top-of-branch heads (directly under Ratanshi, no visible parent box above
+// them) show "First FatherName" so it's clear whose line this is. Everyone
+// below already has a connector line to their parent, so just the first
+// name is enough.
+function displayNodeName(node){
+  if(node.id===ROOT_ID) return 'Ratanshi Dada';
+  const first = displayFirstName(node.name);
+  if(PARENT[node.id] !== ROOT_ID) return first;
+  const tokens = (node.name||'').trim().split(/\s+/).filter(t=>t);
+  const father = tokens.length>1 ? toTitle(tokens[tokens.length-1]) : '';
+  return father ? first+' '+father : first;
+}
 function ageFromDob(dob){
   if(!dob) return null;
   const d = new Date(dob), now = new Date();
@@ -1140,7 +1152,7 @@ function renderTreeSvg(){
     div.className='tnode';
     div.style.left = pos.nx+'px'; div.style.top = pos.ny+'px'; div.style.width=NW+'px';
     const age = ageFromDob(node.dob);
-    const firstName = n.id===ROOT_ID ? 'Ratanshi Dada' : displayFirstName(node.name);
+    const firstName = displayNodeName(node);
     const cityLine = node.city ? toTitle(node.city) : '';
     const ageLine = age!=null ? 'Age '+age : '';
     const deceasedMark = node.is_deceased ? ' †' : '';
@@ -1317,11 +1329,20 @@ document.getElementById('am-save-btn').addEventListener('click', async ()=>{
 function setTransform(){
   document.getElementById('treeviewport').style.transform = 'translate('+tx+'px,'+ty+'px) scale('+scl+')';
 }
+const MIN_LEGIBLE_SCALE = 0.6;
 function fitTree(dims){
   const canvas = document.getElementById('treecanvas');
   const cw = canvas.clientWidth, ch = canvas.clientHeight;
-  scl = Math.max(0.05, Math.min(1, Math.min((cw-20)/dims.W, (ch-20)/dims.H)));
-  tx = (cw - dims.W*scl)/2; ty = (ch - dims.H*scl)/2;
+  const fitScale = Math.min((cw-20)/dims.W, (ch-20)/dims.H);
+  // Shrinking a large tree down to "everything fits" makes the text
+  // unreadably small. Open at a legible size even if that means only part
+  // of the family is on screen at first — the rest is a pan away.
+  scl = Math.min(1, Math.max(MIN_LEGIBLE_SCALE, fitScale));
+  tx = (cw - dims.W*scl)/2;
+  // Center vertically only if the whole tree actually fits at this scale;
+  // otherwise anchor near the top so Ratanshi and the first generations are
+  // visible immediately instead of being scrolled off above the fold.
+  ty = dims.H*scl <= ch ? (ch - dims.H*scl)/2 : 20;
   setTransform();
 }
 function zoomByFactor(f){
@@ -1346,25 +1367,59 @@ window.addEventListener('mousemove', e=>{
   tx=stx+dx; ty=sty+dy; setTransform();
 });
 window.addEventListener('mouseup', ()=>{ dragging=false; canvasEl.classList.remove('grabbing'); });
+// A trackpad pinch fires as wheel events with ctrlKey set — that's the only
+// case that should zoom. A plain two-finger trackpad swipe (no ctrlKey) is
+// a pan gesture and was previously being misread as zoom, which is why it
+// felt like the view "flew away" on a laptop. Pinch deltaY can also arrive
+// in large bursts; clamp it so one gesture can't compound into a huge jump.
 canvasEl.addEventListener('wheel', e=>{
   e.preventDefault();
-  const f = e.deltaY<0?1.1:0.91;
   const r = canvasEl.getBoundingClientRect();
   const ox=e.clientX-r.left, oy=e.clientY-r.top;
-  const ns = Math.max(0.05,Math.min(3,scl*f));
-  tx = ox-(ox-tx)*(ns/scl); ty = oy-(oy-ty)*(ns/scl); scl=ns; setTransform();
+  if(e.ctrlKey){
+    const dy = Math.max(-40, Math.min(40, e.deltaY));
+    const f = Math.exp(-dy*0.0045);
+    const ns = Math.max(0.05,Math.min(3,scl*f));
+    tx = ox-(ox-tx)*(ns/scl); ty = oy-(oy-ty)*(ns/scl); scl=ns;
+  } else {
+    tx -= e.deltaX; ty -= e.deltaY;
+  }
+  setTransform();
 }, {passive:false});
+
+function touchDist(t0,t1){ return Math.hypot(t1.clientX-t0.clientX, t1.clientY-t0.clientY); }
+let pinchStartDist=null, pinchStartScl=1, pinchMidX=0, pinchMidY=0;
 canvasEl.addEventListener('touchstart', e=>{
-  if(e.touches.length===1){ dragging=true; moved=false; sx=e.touches[0].clientX; sy=e.touches[0].clientY; stx=tx; sty=ty; }
+  if(e.touches.length===1){
+    dragging=true; moved=false; sx=e.touches[0].clientX; sy=e.touches[0].clientY; stx=tx; sty=ty;
+  } else if(e.touches.length===2){
+    dragging=false;
+    pinchStartDist = touchDist(e.touches[0], e.touches[1]);
+    pinchStartScl = scl;
+    const r = canvasEl.getBoundingClientRect();
+    pinchMidX = (e.touches[0].clientX+e.touches[1].clientX)/2 - r.left;
+    pinchMidY = (e.touches[0].clientY+e.touches[1].clientY)/2 - r.top;
+  }
 }, {passive:true});
 canvasEl.addEventListener('touchmove', e=>{
   if(e.touches.length===1 && dragging){
     const dx=e.touches[0].clientX-sx, dy=e.touches[0].clientY-sy;
     if(Math.abs(dx)>3||Math.abs(dy)>3) moved=true;
     tx=stx+dx; ty=sty+dy; setTransform();
+  } else if(e.touches.length===2 && pinchStartDist){
+    e.preventDefault();
+    moved = true;
+    const dist = touchDist(e.touches[0], e.touches[1]);
+    const ns = Math.max(0.05, Math.min(3, pinchStartScl * (dist/pinchStartDist)));
+    tx = pinchMidX-(pinchMidX-tx)*(ns/scl); ty = pinchMidY-(pinchMidY-ty)*(ns/scl); scl=ns;
+    setTransform();
   }
-}, {passive:true});
-canvasEl.addEventListener('touchend', ()=>{ dragging=false; });
+}, {passive:false});
+canvasEl.addEventListener('touchend', e=>{
+  if(e.touches.length<2) pinchStartDist=null;
+  dragging = e.touches.length===1;
+  if(e.touches.length===1){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; stx=tx; sty=ty; }
+});
 
 let lastTreeDims = {W:800,H:600};
 
