@@ -868,12 +868,31 @@ function ageFromDob(dob){
 const NW=108, NH=58, HG=18, VG=58, DOTS_GAP=90;
 const ROOT_ID='__ROOT__';
 let P={}, PARENT={}, SPOUSE={}, CHILDREN={}, ATTACHED_PARENT={}, npos={};
-let GEN_MIN=null, GEN_MAX=null;
+let GEN_MIN=null, GEN_MAX=null, UNK_MIN=null, UNK_MAX=null;
 let tx=0, ty=0, scl=1, dragging=false, sx=0, sy=0, stx=0, sty=0, moved=false;
 
+// A handful of households' lineage never reaches Ratanshi in the source
+// data (an ancestor named Dungarshi, with no recorded link onward), so
+// their true generation is genuinely unknown. Rather than guess a real
+// generation number — or collapse their whole household onto one shared
+// row, which loses the head/wife-vs-children structure and causes
+// overlaps — those rows are stored with a generation anchored far below
+// any real one (see UNKNOWN_BASE in the data-fix script), which keeps
+// their relative household structure intact. Anything that low renders
+// in its own dedicated area below the real generation grid.
+const UNKNOWN_THRESHOLD = -50;
+function isUnknownGen(gen){ return gen==null || gen <= UNKNOWN_THRESHOLD; }
 function firstRealRowY(){ return NH + DOTS_GAP; }
+function firstUnknownRowY(){
+  const lastRealRow = GEN_MIN==null ? firstRealRowY() : firstRealRowY() + (GEN_MAX-GEN_MIN)*(NH+VG);
+  return lastRealRow + (NH+VG) + DOTS_GAP*0.6;
+}
 function yForGeneration(gen){
-  if(gen==null || GEN_MIN==null) return firstRealRowY();
+  if(isUnknownGen(gen)){
+    if(gen==null || UNK_MIN==null) return firstUnknownRowY();
+    return firstUnknownRowY() + (gen - UNK_MIN) * (NH+VG);
+  }
+  if(GEN_MIN==null) return firstRealRowY();
   return firstRealRowY() + (gen - GEN_MIN) * (NH+VG);
 }
 function yFor(id){
@@ -904,13 +923,18 @@ function buildGraph(rows){
   P={}; PARENT={}; SPOUSE={}; CHILDREN={}; ATTACHED_PARENT={};
   P[ROOT_ID] = {id:ROOT_ID, name:'Ratanshi Dada', relation:'Ancestor', generation:0};
   const byCode = {};
-  GEN_MIN=null; GEN_MAX=null;
+  GEN_MIN=null; GEN_MAX=null; UNK_MIN=null; UNK_MAX=null;
   rows.forEach(r=>{
     P[r.id]=r;
     (byCode[r.family_code]=byCode[r.family_code]||[]).push(r);
     if(r.generation!=null){
-      GEN_MIN = GEN_MIN==null ? r.generation : Math.min(GEN_MIN, r.generation);
-      GEN_MAX = GEN_MAX==null ? r.generation : Math.max(GEN_MAX, r.generation);
+      if(isUnknownGen(r.generation)){
+        UNK_MIN = UNK_MIN==null ? r.generation : Math.min(UNK_MIN, r.generation);
+        UNK_MAX = UNK_MAX==null ? r.generation : Math.max(UNK_MAX, r.generation);
+      } else {
+        GEN_MIN = GEN_MIN==null ? r.generation : Math.min(GEN_MIN, r.generation);
+        GEN_MAX = GEN_MAX==null ? r.generation : Math.max(GEN_MAX, r.generation);
+      }
     }
   });
 
@@ -1046,6 +1070,14 @@ function renderTreeSvg(){
       const rowTop = yForGeneration(g) - mnY + pad;
       svg += '<line x1="0" y1="'+rowTop+'" x2="'+W+'" y2="'+rowTop+'" stroke="#E4DCC6" stroke-width="1" stroke-dasharray="2 7"/>';
       svg += '<text x="6" y="'+(rowTop-7)+'" font-size="11" fill="#A89E88" font-family="inherit">Gen '+g+'</text>';
+    }
+  }
+  if(UNK_MIN!=null){
+    for(let g=UNK_MIN; g<=UNK_MAX; g++){
+      const rowTop = yForGeneration(g) - mnY + pad;
+      svg += '<line x1="0" y1="'+rowTop+'" x2="'+W+'" y2="'+rowTop+'" stroke="#C9A0A0" stroke-width="1.2" stroke-dasharray="4 4"/>';
+      const label = g===UNK_MIN ? 'Generation unknown — lineage incomplete' : '';
+      if(label) svg += '<text x="6" y="'+(rowTop-7)+'" font-size="11" fill="#A6716E" font-family="inherit">'+label+'</text>';
     }
   }
   // Ratanshi Dada → a few vertical dots → the first real generation row,
