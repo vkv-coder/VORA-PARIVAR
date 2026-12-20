@@ -62,12 +62,22 @@ input,select{font-family:inherit}
 .tabular{font-variant-numeric:tabular-nums}
 
 /* ---------- Top nav ---------- */
+.stickyhead{position:sticky; top:0; z-index:100; background:var(--bg)}
 .topnav{
-  position:sticky; top:0; z-index:100;
   display:flex; align-items:center; gap:clamp(6px,2vw,18px);
   padding:10px clamp(10px,3vw,40px);
   background:var(--bg); border-bottom:1px solid var(--line);
 }
+.lineagebar{
+  display:flex; align-items:center; gap:10px;
+  padding:8px clamp(10px,3vw,40px); background:var(--gold-bg); border-bottom:1px solid var(--gold-line);
+}
+.lineagelabel{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; color:var(--gold-ink); flex-shrink:0}
+.lineagechain{flex:1; min-width:0; overflow-x:auto; white-space:nowrap; font-size:12.5px; color:var(--gold-ink); scrollbar-width:none}
+.lineagechain::-webkit-scrollbar{display:none}
+.lineagechain b{font-weight:700}
+.lineagechain .arrow{opacity:.5; margin:0 5px}
+.lineageclose{background:none; border:none; color:var(--gold-ink); font-size:18px; cursor:pointer; line-height:1; flex-shrink:0; padding:0 2px}
 .brand{display:flex; flex-direction:column; line-height:1.15; margin-right:auto; min-width:0}
 .brand .wordmark{font-family:'Playfair Display',serif; font-weight:700; font-size:clamp(14px,4vw,18px); letter-spacing:.6px; text-transform:uppercase; white-space:nowrap}
 .brand .sub{font-size:clamp(8.5px,2vw,10.5px); color:var(--text-faint); letter-spacing:.4px; text-transform:uppercase; margin-top:2px; line-height:1.3}
@@ -254,7 +264,6 @@ input,select{font-family:inherit}
 .tpill .tn{font-weight:600; font-size:10.5px; word-break:break-word}
 .tpill .tc{font-size:8.5px; opacity:.8; margin-top:1px; word-break:break-word}
 .tpill .ta{font-size:8px; opacity:.65; margin-top:1px}
-.tpill.deceased{opacity:.6}
 .treelegend{display:flex; align-items:center; gap:14px; margin-top:12px; font-size:12px; color:var(--text-faint); flex-wrap:wrap}
 .treelegend .dot{width:10px; height:10px; border-radius:3px; display:inline-block; border:2px solid; margin-right:5px; vertical-align:middle}
 .treeprofile{
@@ -275,17 +284,24 @@ input,select{font-family:inherit}
 </head>
 <body>
 
-<div class="topnav">
-  <div class="brand">
-    <div class="wordmark">Vora Parivar</div>
-    <div class="sub">Ratanshi Dada Parivar</div>
+<div class="stickyhead">
+  <div class="topnav">
+    <div class="brand">
+      <div class="wordmark">Vora Parivar</div>
+      <div class="sub">Ratanshi Dada Parivar</div>
+    </div>
+    <div class="navtabs" id="navtabs">
+      <button class="navtab active" data-screen="home">Home</button>
+      <button class="navtab" data-screen="search">Search</button>
+      <button class="navtab" data-screen="tree">Tree</button>
+    </div>
+    <div class="signedtag" id="signedtag" style="display:none"></div>
   </div>
-  <div class="navtabs" id="navtabs">
-    <button class="navtab active" data-screen="home">Home</button>
-    <button class="navtab" data-screen="search">Search</button>
-    <button class="navtab" data-screen="tree">Tree</button>
+  <div class="lineagebar" id="lineagebar" style="display:none">
+    <span class="lineagelabel">Lineage</span>
+    <div class="lineagechain" id="lineagechain"></div>
+    <button class="lineageclose" id="lineageclose" aria-label="Close">&times;</button>
   </div>
-  <div class="signedtag" id="signedtag" style="display:none"></div>
 </div>
 
 <svg style="display:none" aria-hidden="true">
@@ -849,25 +865,54 @@ function ageFromDob(dob){
   return age;
 }
 
-const NW=108, NH=58, HG=18, VG=58;
+const NW=108, NH=58, HG=18, VG=58, DOTS_GAP=90;
 const ROOT_ID='__ROOT__';
-let P={}, PARENT={}, SPOUSE={}, CHILDREN={}, npos={};
+let P={}, PARENT={}, SPOUSE={}, CHILDREN={}, ATTACHED_PARENT={}, npos={};
+let GEN_MIN=null, GEN_MAX=null;
 let tx=0, ty=0, scl=1, dragging=false, sx=0, sy=0, stx=0, sty=0, moved=false;
 
+function firstRealRowY(){ return NH + DOTS_GAP; }
+function yForGeneration(gen){
+  if(gen==null || GEN_MIN==null) return firstRealRowY();
+  return firstRealRowY() + (gen - GEN_MIN) * (NH+VG);
+}
+function yFor(id){
+  if(id===ROOT_ID) return 0;
+  const node = P[id];
+  return yForGeneration(node ? node.generation : null);
+}
+
+const DECEASED_INK = '#B3261E';
 function styleFor(node){
   if(node.id===ROOT_ID) return {fill:'#F2E8D3', border:'#C8A96A', ink:'#7D5F27'};
   const rel = (node.relation||'').toUpperCase();
-  if(/^WIFE/.test(rel)) return {fill:'#F6E4EE', border:'#C8A96A', ink:'#7D5F27'};
-  if(node.gender==='M') return {fill:'#E3EEF8', border:'#1A5FAD', ink:'#0B3F74'};
-  if(node.gender==='F') return {fill:'#F6E4EE', border:'#A5386B', ink:'#6E1F44'};
-  return {fill:'#EDE9DD', border:'#8A8880', ink:'#5C584E'};
+  const dead = !!node.is_deceased;
+  // Wife (married in) and a head's mother living with him (no code of her
+  // own) share the same "senior female of the household" treatment.
+  if(/^WIFE/.test(rel) || /^MOTHER/.test(rel)){
+    return {fill:'#FDF3C7', border:'#D4B106', ink: dead ? DECEASED_INK : '#3A3324'};
+  }
+  if(/^DAUGHTER/.test(rel) && /UNMARRIED/.test(rel)){
+    return {fill:'#FBE3CC', border:'#C97A32', ink: dead ? DECEASED_INK : '#7A431A'};
+  }
+  if(node.gender==='M') return {fill:'#E3EEF8', border:'#1A5FAD', ink: dead ? DECEASED_INK : '#0B3F74'};
+  if(node.gender==='F') return {fill:'#F6E4EE', border:'#A5386B', ink: dead ? DECEASED_INK : '#6E1F44'};
+  return {fill:'#EDE9DD', border:'#8A8880', ink: dead ? DECEASED_INK : '#5C584E'};
 }
 
 function buildGraph(rows){
-  P={}; PARENT={}; SPOUSE={}; CHILDREN={};
+  P={}; PARENT={}; SPOUSE={}; CHILDREN={}; ATTACHED_PARENT={};
   P[ROOT_ID] = {id:ROOT_ID, name:'Ratanshi Dada', relation:'Ancestor', generation:0};
   const byCode = {};
-  rows.forEach(r=>{ P[r.id]=r; (byCode[r.family_code]=byCode[r.family_code]||[]).push(r); });
+  GEN_MIN=null; GEN_MAX=null;
+  rows.forEach(r=>{
+    P[r.id]=r;
+    (byCode[r.family_code]=byCode[r.family_code]||[]).push(r);
+    if(r.generation!=null){
+      GEN_MIN = GEN_MIN==null ? r.generation : Math.min(GEN_MIN, r.generation);
+      GEN_MAX = GEN_MAX==null ? r.generation : Math.max(GEN_MAX, r.generation);
+    }
+  });
 
   const headOf = {};
   Object.keys(byCode).forEach(code=>{
@@ -885,6 +930,11 @@ function buildGraph(rows){
       const rel = m.relation||'';
       if(/^WIFE/i.test(rel)){
         SPOUSE[headId] = m.id;
+      } else if(/^(MOTHER|FATHER)/i.test(rel)){
+        // A parent of the head with no household code of their own (e.g. a
+        // widowed mother living with her married son) — render above the
+        // head, connected to him specifically, not as his child.
+        (ATTACHED_PARENT[headId]=ATTACHED_PARENT[headId]||[]).push(m.id);
       } else if(!/\(married\)/i.test(rel)){
         (CHILDREN[headId]=CHILDREN[headId]||[]).push(m.id);
         PARENT[m.id]=headId;
@@ -908,18 +958,20 @@ function buildGraph(rows){
 
 function leafW(id, vis){
   vis = vis||new Set();
-  if(vis.has(id)) return 1 + (SPOUSE[id]?1:0);
+  const extra = (SPOUSE[id]?1:0) + (ATTACHED_PARENT[id]?ATTACHED_PARENT[id].length:0);
+  if(vis.has(id)) return 1 + extra;
   vis.add(id);
   const kids = CHILDREN[id]||[];
   const base = kids.length ? kids.reduce((s,c)=>s+leafW(c,vis),0) : 1;
-  return base + (SPOUSE[id]?1:0);
+  return base + extra;
 }
 
 function placeNodes(rootId){
   const nodes=[], placed=new Set();
-  function place(id,x,y){
+  function place(id,x){
     if(placed.has(id)) return;
     placed.add(id);
+    const y = yFor(id);
     let spX=null;
     const spouseId = SPOUSE[id];
     if(spouseId && !placed.has(spouseId)){
@@ -928,6 +980,19 @@ function placeNodes(rootId){
       nodes.push({id:spouseId,x:spX,y,isSp:true});
     }
     nodes.push({id,x,y,spX});
+
+    // Parent(s) of this head with no household code of their own — drawn
+    // directly above, connected down to this head, in whatever generation
+    // row their own age actually belongs to.
+    const aps = ATTACHED_PARENT[id]||[];
+    aps.forEach((pid,idx)=>{
+      if(placed.has(pid)) return;
+      placed.add(pid);
+      const apY = yFor(pid);
+      const apX = x + idx*(NW+HG) - ((aps.length-1)*(NW+HG))/2;
+      nodes.push({id:pid, x:apX, y:apY, isAttachedParentOf:id});
+    });
+
     const kids = (CHILDREN[id]||[]).filter(k=>!placed.has(k));
     if(kids.length){
       const lws = kids.map(c=>leafW(c));
@@ -935,7 +1000,6 @@ function placeNodes(rootId){
       const totPx = tot*(NW+HG)-HG;
       const parMid = spX!==null ? (x+NW/2+spX+NW/2)/2 : x+NW/2;
       let cx = parMid - totPx/2;
-      const cy = y+NH+VG;
       kids.forEach((cid,i)=>{
         const w = lws[i]*(NW+HG);
         // A child with a spouse needs its pair (spouse+gap+child) centered in
@@ -946,12 +1010,12 @@ function placeNodes(rootId){
         const pairW = hasSp ? (2*NW+HG+10) : NW;
         const pairLeft = cx + (w-pairW)/2;
         const childX = hasSp ? (pairLeft + NW + HG + 10) : pairLeft;
-        place(cid, childX, cy);
+        place(cid, childX);
         cx += w;
       });
     }
   }
-  place(rootId,0,0);
+  place(rootId,0);
   return nodes;
 }
 
@@ -974,6 +1038,31 @@ function renderTreeSvg(){
   });
 
   let svg = '';
+
+  // Generation guide lines + labels — rows are driven by each person's own
+  // generation number, not by how deeply their household code is nested.
+  if(GEN_MIN!=null){
+    for(let g=GEN_MIN; g<=GEN_MAX; g++){
+      const rowTop = yForGeneration(g) - mnY + pad;
+      svg += '<line x1="0" y1="'+rowTop+'" x2="'+W+'" y2="'+rowTop+'" stroke="#E4DCC6" stroke-width="1" stroke-dasharray="2 7"/>';
+      svg += '<text x="6" y="'+(rowTop-7)+'" font-size="11" fill="#A89E88" font-family="inherit">Gen '+g+'</text>';
+    }
+  }
+  // Ratanshi Dada → a few vertical dots → the first real generation row,
+  // standing in for the unrecorded generations in between.
+  if(npos[ROOT_ID]){
+    const rx = npos[ROOT_ID].nx + NW/2;
+    const topY = npos[ROOT_ID].ny + NH;
+    const botY = firstRealRowY() - mnY + pad;
+    if(botY > topY){
+      svg += '<line x1="'+rx+'" y1="'+topY+'" x2="'+rx+'" y2="'+botY+'" stroke="#C8A96A" stroke-width="1.4" stroke-dasharray="1 6"/>';
+      for(let k=1;k<=3;k++){
+        const dy = topY + (botY-topY)*k/4;
+        svg += '<circle cx="'+rx+'" cy="'+dy+'" r="2.4" fill="#C8A96A"/>';
+      }
+    }
+  }
+
   nodes.forEach(n=>{
     const par = parentOfNode[n.id]; if(!par || n.isSp) return;
     const cx = npos[n.id].nx+NW/2, cy = npos[n.id].ny;
@@ -989,6 +1078,14 @@ function renderTreeSvg(){
     const y = npos[headId].ny+NH/2;
     const x1 = npos[wifeId].nx+NW, x2 = npos[headId].nx;
     svg += '<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="#C8A96A" stroke-width="1.6" stroke-dasharray="5 3"/>';
+  });
+  nodes.forEach(n=>{
+    if(!n.isAttachedParentOf || !npos[n.id] || !npos[n.isAttachedParentOf]) return;
+    const headPos = npos[n.isAttachedParentOf];
+    const cx1 = npos[n.id].nx+NW/2, cy1 = npos[n.id].ny+NH;
+    const cx2 = headPos.nx+NW/2, cy2 = headPos.ny;
+    const my = cy1 + (cy2-cy1)*0.5;
+    svg += '<path d="M'+cx1+' '+cy1+' L'+cx1+' '+my+' L'+cx2+' '+my+' L'+cx2+' '+cy2+'" fill="none" stroke="#D4B106" stroke-width="1.6"/>';
   });
 
   document.getElementById('treesvg').innerHTML = svg;
@@ -1010,19 +1107,33 @@ function renderTreeSvg(){
     const firstName = n.id===ROOT_ID ? 'Ratanshi Dada' : displayFirstName(node.name);
     const cityLine = node.city ? toTitle(node.city) : '';
     const ageLine = age!=null ? 'Age '+age : '';
-    const deceasedCls = node.is_deceased ? ' deceased' : '';
     const deceasedMark = node.is_deceased ? ' †' : '';
-    div.innerHTML = '<div class="tpill'+deceasedCls+'" style="width:'+NW+'px;min-height:'+NH+'px;background:'+sty.fill+';border-color:'+sty.border+'">'+
+    div.innerHTML = '<div class="tpill" style="width:'+NW+'px;min-height:'+NH+'px;background:'+sty.fill+';border-color:'+sty.border+'">'+
       '<div class="tn" style="color:'+sty.ink+'">'+escapeHtml(firstName)+deceasedMark+'</div>'+
       (cityLine?'<div class="tc" style="color:'+sty.ink+'">'+escapeHtml(cityLine)+'</div>':'')+
       (ageLine?'<div class="ta" style="color:'+sty.ink+'">'+escapeHtml(ageLine)+'</div>':'')+
       '</div>';
-    div.addEventListener('click', ()=>{ if(!moved) openTreeProfile(node); });
+    div.addEventListener('click', ()=>{ if(!moved){ showLineageBar(node); openTreeProfile(node); } });
     vp.appendChild(div);
   });
 
   return {W,H};
 }
+
+function showLineageBar(node){
+  const bar = document.getElementById('lineagebar');
+  const chain = document.getElementById('lineagechain');
+  if(node.id===ROOT_ID){
+    chain.innerHTML = '<b>Ratanshi Dada</b>';
+  } else {
+    const names = [displayFirstName(node.name)].concat((node.lineage||[]).map(toTitle));
+    chain.innerHTML = names.map((n,i)=> (i===0?'<b>':'')+escapeHtml(n)+(i===0?'</b>':'')).join('<span class="arrow">&rarr;</span>');
+  }
+  bar.style.display = 'flex';
+}
+document.getElementById('lineageclose').addEventListener('click', ()=>{
+  document.getElementById('lineagebar').style.display = 'none';
+});
 
 let tpCurrentNode = null;
 function canEditNode(node){
@@ -1226,6 +1337,7 @@ async function loadTree(branch){
   const titles={dhrangadhra:"Dhrangadhra Branch", zinzuwada:"Zinzuwada Branch"};
   document.getElementById('treetitle').textContent = titles[branch] || branch;
   const s = getSession(); if(!s) return;
+  document.getElementById('lineagebar').style.display = 'none';
   document.getElementById('treesvg').innerHTML='';
   document.querySelectorAll('.tnode').forEach(e=>e.remove());
   const { data, error } = await sb.rpc('vp_get_tree', { p_token: s.token, p_branch: branch });
