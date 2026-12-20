@@ -1224,24 +1224,50 @@ function findSpouseOf(id){
   for(const headId in SPOUSE){ if(SPOUSE[headId]===id) return headId; }
   return null;
 }
+// Every stored ancestor chain is a straight copy of whichever household
+// head's chain was actually recorded -- it never includes that head's own
+// name, since a person's chain lists ancestors, not themselves. So anyone
+// who ISN'T that head (wife, son, daughter, grandchild through a further
+// split) is missing one or more real links. Rather than guess, walk the
+// ACTUAL relationships already established for the tree (husband for a
+// wife, head-of-code for everyone else, including through nested splits
+// and an inferred virtual ancestor for an orphaned split code) and only
+// fall back to the stored chain once we reach a real recorded individual.
+// A mother/father is the one exception: her copied chain already starts
+// with her own husband directly, so it needs no walking at all.
+function lineageParentOf(id){
+  const husbandId = findSpouseOf(id);
+  if(husbandId!=null) return husbandId;
+  return PARENT[id];
+}
+function computeLineageChain(node){
+  if(node.id===ROOT_ID) return ['Ratanshi Dada'];
+  if(/^(MOTHER|FATHER)/i.test(node.relation||'')){
+    return [displayFirstName(node.name)].concat((node.lineage||[]).map(toTitle));
+  }
+  const names = [];
+  const seen = new Set();
+  let cur = node.id, lastReal = null;
+  while(cur!=null && cur!==ROOT_ID && !seen.has(cur) && P[cur]){
+    seen.add(cur);
+    names.push(displayFirstName(P[cur].name));
+    lastReal = cur;
+    cur = lineageParentOf(cur);
+  }
+  if(lastReal!=null){
+    const topNode = P[lastReal];
+    const isVirtual = typeof lastReal==='string' && lastReal.indexOf('__VFATHER_')===0;
+    if(!isVirtual && topNode && Array.isArray(topNode.lineage)) names.push(...topNode.lineage.map(toTitle));
+  }
+  return names;
+}
 function showLineageBar(node){
   const bar = document.getElementById('lineagebar');
   const chain = document.getElementById('lineagechain');
   if(node.id===ROOT_ID){
     chain.innerHTML = '<b>Ratanshi Dada</b>';
   } else {
-    let names = [displayFirstName(node.name)];
-    // A wife's stored ancestor chain is literally copied from her husband's
-    // own (not re-derived for her), so it never includes his name -- "Usha"
-    // followed straight by "Kantilal" (her father-in-law) wrongly reads as
-    // Usha being his own daughter. Insert the husband as the missing link.
-    // A mother's copied chain already starts with her husband (he's the
-    // first ancestor on her son's chain), so no insertion is needed there.
-    if(/^WIFE/i.test(node.relation||'')){
-      const husbandId = findSpouseOf(node.id);
-      if(husbandId!=null && P[husbandId]) names.push(displayFirstName(P[husbandId].name));
-    }
-    names = names.concat((node.lineage||[]).map(toTitle));
+    const names = computeLineageChain(node);
     chain.innerHTML = names.map((n,i)=> (i===0?'<b>':'')+escapeHtml(n)+(i===0?'</b>':'')).join('<span class="arrow">&rarr;</span>');
   }
   bar.style.display = 'flex';
