@@ -359,8 +359,12 @@ input,select{font-family:inherit}
         <h2>Verify</h2>
         <div class="sentline">6-digit code sent to <b id="j-sentto">you@email.com</b></div>
         <div class="otpgrid">
-          <input maxlength="1"><input maxlength="1"><input maxlength="1">
-          <input maxlength="1"><input maxlength="1"><input maxlength="1">
+          <input maxlength="1" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code">
+          <input maxlength="1" inputmode="numeric" pattern="[0-9]*">
+          <input maxlength="1" inputmode="numeric" pattern="[0-9]*">
+          <input maxlength="1" inputmode="numeric" pattern="[0-9]*">
+          <input maxlength="1" inputmode="numeric" pattern="[0-9]*">
+          <input maxlength="1" inputmode="numeric" pattern="[0-9]*">
         </div>
         <div class="formerr" id="j-err2"></div>
         <button class="btn primary navy block" style="margin-top:4px" id="j-verifybtn">Verify &amp; Continue</button>
@@ -664,6 +668,7 @@ async function sendCode(){
     document.getElementById('j-sentto').textContent = email || 'your email on file';
     document.getElementById('join-step1').classList.remove('active');
     document.getElementById('join-step2').classList.add('active');
+    clearOtpInputs();
   }catch(e){
     err.textContent = 'Something went wrong. Please try again.';
   }finally{
@@ -686,7 +691,7 @@ document.getElementById('j-verifybtn').addEventListener('click', async ()=>{
       p_family_code: famno, p_name: name, p_code: code
     });
     if(error) throw error;
-    if(!token){ err.textContent = 'Incorrect or expired code.'; return; }
+    if(!token){ err.textContent = 'Incorrect or expired code.'; clearOtpInputs(); return; }
     setSession({ token, name, familyCode: famno });
     await syncAdminFlag();
     refreshSignedTag();
@@ -710,8 +715,31 @@ document.getElementById('j-verifybtn').addEventListener('click', async ()=>{
     btn.disabled = false; btn.textContent='Verify & Continue';
   }
 });
-document.querySelectorAll('.otpgrid input').forEach((el,i,arr)=>{
-  el.addEventListener('input', ()=>{ if(el.value && arr[i+1]) arr[i+1].focus(); });
+const otpInputs = [...document.querySelectorAll('.otpgrid input')];
+function clearOtpInputs(){
+  otpInputs.forEach(i=>i.value='');
+  if(otpInputs[0]) otpInputs[0].focus();
+}
+otpInputs.forEach((el,i)=>{
+  el.addEventListener('input', ()=>{
+    el.value = el.value.replace(/[^0-9]/g,'').slice(-1);
+    if(el.value && otpInputs[i+1]) otpInputs[i+1].focus();
+  });
+  el.addEventListener('keydown', e=>{
+    if(e.key==='Backspace' && !el.value && otpInputs[i-1]){
+      e.preventDefault();
+      otpInputs[i-1].value = '';
+      otpInputs[i-1].focus();
+    }
+  });
+  el.addEventListener('paste', e=>{
+    const text = (e.clipboardData||window.clipboardData).getData('text').replace(/[^0-9]/g,'');
+    if(!text) return;
+    e.preventDefault();
+    otpInputs.forEach((box,j)=>{ box.value = text[j]||''; });
+    const lastFilled = Math.min(text.length, otpInputs.length)-1;
+    if(lastFilled>=0) otpInputs[lastFilled].focus();
+  });
 });
 
 // ---------- directory search (live) ----------
