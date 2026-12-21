@@ -462,7 +462,8 @@ input,select{font-family:inherit}
   <div class="treehead">
     <h2 id="treetitle">Dhrangadhra Branch</h2>
     <div class="branchchips" id="treechips" style="margin:0">
-      <button class="chip active" data-branch="dhrangadhra">Dhrangadhra</button>
+      <button class="chip active" data-branch="myfamily">My Family</button>
+      <button class="chip" data-branch="dhrangadhra">Dhrangadhra</button>
       <button class="chip" data-branch="zinzuwada">Zinzuwada</button>
     </div>
   </div>
@@ -587,7 +588,7 @@ async function syncAdminFlag(){
   const s = getSession(); if(!s) return;
   const { data, error } = await sb.rpc('vp_whoami', { p_token: s.token });
   if(error || !data || !data.length) return;
-  setSession({ ...s, isAdmin: !!data[0].is_admin, familyCode: data[0].family_code });
+  setSession({ ...s, isAdmin: !!data[0].is_admin, familyCode: data[0].family_code, branch: data[0].branch });
 }
 
 function refreshSignedTag(){
@@ -735,6 +736,14 @@ document.getElementById('j-verifybtn').addEventListener('click', async ()=>{
         document.querySelectorAll('#treechips .chip').forEach(c=>c.classList.toggle('active', c.dataset.branch===p.branch));
         loadTree(p.branch);
       }
+    } else {
+      // This site is mainly for managing your own family's details, so a
+      // plain sign-in (not triggered by trying to reach a gated screen)
+      // goes straight to your own household's tree -- Dhrangadhra/Zinzuwada
+      // are still one tap away via the chips if you want the full branch.
+      showScreen('tree');
+      document.querySelectorAll('#treechips .chip').forEach(c=>c.classList.toggle('active', c.dataset.branch==='myfamily'));
+      loadTree('myfamily');
     }
   }catch(e){
     err.textContent = 'Something went wrong. Please try again.';
@@ -839,7 +848,8 @@ async function runSearch(){
     div.innerHTML=
       '<div class="avatar '+p.branch+'">'+escapeHtml(initials(p.name))+'</div>'+
       '<div><div class="rname">'+escapeHtml(p.name)+'</div>'+
-      '<div class="rmeta">Gen '+(p.generation??'?')+(p.city?' &middot; '+escapeHtml(p.city):'')+(p.country?', '+escapeHtml(p.country):'')+'</div></div>'+
+      '<div class="rmeta">Gen '+(p.generation??'?')+(p.city?' &middot; '+escapeHtml(p.city):'')+(p.country?', '+escapeHtml(p.country):'')+'</div>'+
+      '<div class="rmeta">'+(p.family_code?'Family No. '+escapeHtml(p.family_code):'')+(p.mobile_onfile?' &middot; '+escapeHtml(p.mobile_onfile):'')+'</div></div>'+
       '<div class="rtags">'+
         '<span class="tag branch '+p.branch+'">'+(p.branch==='dhrangadhra'?'Dhrangadhra':'Zinzuwada')+'</span>'+
         (unmarried?'<span class="tag unmarried">Unmarried</span>':'')+
@@ -850,7 +860,7 @@ async function runSearch(){
 }
 
 // ---------- tree (real chart, built from family_code hierarchy) ----------
-let currentTreeBranch = 'dhrangadhra';
+let currentTreeBranch = 'myfamily';
 document.getElementById('treechips').addEventListener('click', e=>{
   const c=e.target.closest('.chip'); if(!c) return;
   document.querySelectorAll('#treechips .chip').forEach(x=>x.classList.remove('active'));
@@ -1137,7 +1147,8 @@ function renderTreeSvg(){
     for(let g=GEN_MIN; g<=GEN_MAX; g++){
       const rowTop = yForGeneration(g) - mnY + pad;
       svg += '<line x1="0" y1="'+rowTop+'" x2="'+W+'" y2="'+rowTop+'" stroke="#E4DCC6" stroke-width="1" stroke-dasharray="2 7"/>';
-      svg += '<text x="6" y="'+(rowTop-7)+'" font-size="11" fill="#A89E88" font-family="inherit">Gen '+g+'</text>';
+      svg += '<text x="6" y="'+(rowTop-7)+'" font-size="13" font-weight="700" fill="#A5386B" font-family="inherit">Gen '+g+'</text>';
+      svg += '<text x="'+(W-6)+'" y="'+(rowTop-7)+'" font-size="13" font-weight="700" fill="#A5386B" font-family="inherit" text-anchor="end">Gen '+g+'</text>';
     }
   }
   if(UNK_MIN!=null){
@@ -1171,6 +1182,16 @@ function renderTreeSvg(){
       : npos[par.id].nx+NW/2;
     const pby = npos[par.id].ny+NH, my = pby+VG*0.45;
     svg += '<path d="M'+pmid+' '+pby+' L'+pmid+' '+my+' L'+cx+' '+my+' L'+cx+' '+cy+'" fill="none" stroke="#C8B89A" stroke-width="1.6"/>';
+    // Label the drop straight into each family directly under Ratanshi with
+    // its Family Code, so you can tell lines apart without scrolling down
+    // to the actual name boxes.
+    if(par.id===ROOT_ID){
+      const famCode = P[n.id] && P[n.id].family_code;
+      if(famCode){
+        const labelY = my + (cy-my)/2;
+        svg += '<text x="'+(cx+4)+'" y="'+labelY+'" font-size="9.5" font-weight="700" fill="#7D5F27" font-family="inherit">'+escapeHtml(famCode)+'</text>';
+      }
+    }
   });
   Object.keys(SPOUSE).forEach(headId=>{
     const wifeId = SPOUSE[headId];
@@ -1539,15 +1560,25 @@ let lastTreeDims = {W:800,H:600};
 
 async function loadTree(branch){
   currentTreeBranch = branch;
-  const titles={dhrangadhra:"Dhrangadhra Branch", zinzuwada:"Zinzuwada Branch"};
-  document.getElementById('treetitle').textContent = titles[branch] || branch;
   const s = getSession(); if(!s) return;
+  const titles={dhrangadhra:"Dhrangadhra Branch", zinzuwada:"Zinzuwada Branch", myfamily:"My Family"};
+  document.getElementById('treetitle').textContent = titles[branch] || branch;
   document.getElementById('lineagebar').style.display = 'none';
   document.getElementById('treesvg').innerHTML='';
   document.querySelectorAll('.tnode').forEach(e=>e.remove());
-  const { data, error } = await sb.rpc('vp_get_tree', { p_token: s.token, p_branch: branch });
+  const fetchBranch = branch==='myfamily' ? (s.branch||'dhrangadhra') : branch;
+  const { data, error } = await sb.rpc('vp_get_tree', { p_token: s.token, p_branch: fetchBranch });
   if(error) return;
-  const rows = data || [];
+  let rows = data || [];
+  if(branch==='myfamily' && s.familyCode){
+    // Just this person's own household cluster -- their code plus any
+    // lettered splits off it (D019, D019A, D019B, ...), not the whole branch.
+    const m = s.familyCode.toUpperCase().match(/^([A-Z]+\d+)/);
+    if(m){
+      const re = new RegExp('^'+m[1]+'[A-Z]*$');
+      rows = rows.filter(r=>re.test((r.family_code||'').toUpperCase()));
+    }
+  }
   buildGraph(rows);
   lastTreeDims = renderTreeSvg();
   fitTree(lastTreeDims);
