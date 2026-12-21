@@ -1170,6 +1170,14 @@ function renderTreeSvg(){
       if(label) svg += '<text x="6" y="'+(rowTop-7)+'" font-size="11" fill="#A6716E" font-family="inherit">'+label+'</text>';
     }
   }
+  // Numbering starts at 1 for Ratanshi's own son, so label him explicitly as
+  // Gen 0 -- otherwise the jump straight to "Gen 7" (or whatever the first
+  // real row is) reads as if a generation were missing.
+  if(npos[ROOT_ID]){
+    const rootRowTop = npos[ROOT_ID].ny;
+    svg += '<text x="6" y="'+(rootRowTop-7)+'" font-size="13" font-weight="700" fill="#A5386B" font-family="inherit">Gen 0</text>';
+    svg += '<text x="'+(W-6)+'" y="'+(rootRowTop-7)+'" font-size="13" font-weight="700" fill="#A5386B" font-family="inherit" text-anchor="end">Gen 0</text>';
+  }
   // Ratanshi Dada → a few vertical dots → the first real generation row,
   // standing in for the unrecorded generations in between.
   if(npos[ROOT_ID]){
@@ -1321,7 +1329,7 @@ function openTreeProfile(node){
   document.getElementById('tp-name').textContent = node.name||'';
   document.getElementById('tp-code').textContent = node.family_code || '—';
   document.getElementById('tp-relation').textContent = (node.relation||'—').replace(' - flagged','').replace(' - needs manual review','');
-  document.getElementById('tp-gen').textContent = node.id===ROOT_ID ? 'Ancestor' : (node.generation??'—');
+  document.getElementById('tp-gen').textContent = node.id===ROOT_ID ? 'Gen 0 (Ancestor)' : (node.generation??'—');
   document.getElementById('tp-city').textContent = node.city || '—';
   const statusBits = [];
   if(node.marital_status) statusBits.push(node.marital_status);
