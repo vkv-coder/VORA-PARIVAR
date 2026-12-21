@@ -935,25 +935,32 @@ function yFor(id){
   return yForGeneration(node ? node.generation : null);
 }
 
-const DECEASED_INK = '#B3261E';
+const DECEASED_BORDER = '#B3261E';
 function styleFor(node){
   if(node.id===ROOT_ID) return {fill:'#F2E8D3', border:'#C8A96A', ink:'#7D5F27'};
   const rel = (node.relation||'').toUpperCase();
-  const dead = !!node.is_deceased;
+  let sty;
   // Wife (married in) and a head's mother living with him (no code of her
   // own) share the same "senior female of the household" treatment.
   if(/^WIFE/.test(rel) || /^MOTHER/.test(rel)){
-    return {fill:'#FDF3C7', border:'#D4B106', ink: dead ? DECEASED_INK : '#3A3324'};
+    sty = {fill:'#FDF3C7', border:'#D4B106', ink:'#3A3324'};
+  } else if(/^DAUGHTER/.test(rel) && /UNMARRIED/.test(rel)){
+    sty = {fill:'#FBE3CC', border:'#C97A32', ink:'#7A431A'};
+  } else if(/^SON/.test(rel) && /UNMARRIED/.test(rel)){
+    sty = {fill:'#E1F0D8', border:'#4F8A3D', ink:'#2D5A22'};
+  } else if(node.gender==='M'){
+    sty = {fill:'#E3EEF8', border:'#1A5FAD', ink:'#0B3F74'};
+  } else if(node.gender==='F'){
+    sty = {fill:'#F6E4EE', border:'#A5386B', ink:'#6E1F44'};
+  } else {
+    sty = {fill:'#EDE9DD', border:'#8A8880', ink:'#5C584E'};
   }
-  if(/^DAUGHTER/.test(rel) && /UNMARRIED/.test(rel)){
-    return {fill:'#FBE3CC', border:'#C97A32', ink: dead ? DECEASED_INK : '#7A431A'};
-  }
-  if(/^SON/.test(rel) && /UNMARRIED/.test(rel)){
-    return {fill:'#E1F0D8', border:'#4F8A3D', ink: dead ? DECEASED_INK : '#2D5A22'};
-  }
-  if(node.gender==='M') return {fill:'#E3EEF8', border:'#1A5FAD', ink: dead ? DECEASED_INK : '#0B3F74'};
-  if(node.gender==='F') return {fill:'#F6E4EE', border:'#A5386B', ink: dead ? DECEASED_INK : '#6E1F44'};
-  return {fill:'#EDE9DD', border:'#8A8880', ink: dead ? DECEASED_INK : '#5C584E'};
+  // Deceased is shown with a red border, kept separate from each role's own
+  // text color -- a daughter's or an "other/unresolved" person's own living
+  // ink is already a dark rust/maroon, which a red TEXT rule would make
+  // impossible to tell apart from actually being deceased.
+  if(node.is_deceased) sty = {...sty, border: DECEASED_BORDER};
+  return sty;
 }
 
 function buildGraph(rows){
@@ -1594,7 +1601,7 @@ async function loadTree(branch){
     '<span><span class="dot" style="background:#FBE3CC;border-color:#C97A32"></span>Daughter (unmarried)</span>'+
     '<span><span class="dot" style="background:#F6E4EE;border-color:#A5386B"></span>Other / unresolved relation</span>'+
     '<span><span class="dot" style="background:#F2E8D3;border-color:#C8A96A"></span>Ratanshi Dada (ancestor)</span>'+
-    '<span><span class="dot" style="background:#fff;border-color:#B3261E"></span><span style="color:#B3261E; font-weight:600">Red name</span> &nbsp;=&nbsp; Deceased (&dagger;)</span>'+
+    '<span><span class="dot" style="background:#fff;border-color:#B3261E"></span><span style="color:#B3261E; font-weight:600">Red border</span> &nbsp;=&nbsp; Deceased (&dagger;)</span>'+
     '<span><span class="dot" style="background:#fff;border-color:#C9A0A0; border-style:dashed"></span>Dashed row &nbsp;=&nbsp; Generation unknown</span>';
 }
 
