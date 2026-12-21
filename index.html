@@ -948,6 +948,9 @@ function styleFor(node){
   if(/^DAUGHTER/.test(rel) && /UNMARRIED/.test(rel)){
     return {fill:'#FBE3CC', border:'#C97A32', ink: dead ? DECEASED_INK : '#7A431A'};
   }
+  if(/^SON/.test(rel) && /UNMARRIED/.test(rel)){
+    return {fill:'#E1F0D8', border:'#4F8A3D', ink: dead ? DECEASED_INK : '#2D5A22'};
+  }
   if(node.gender==='M') return {fill:'#E3EEF8', border:'#1A5FAD', ink: dead ? DECEASED_INK : '#0B3F74'};
   if(node.gender==='F') return {fill:'#F6E4EE', border:'#A5386B', ink: dead ? DECEASED_INK : '#6E1F44'};
   return {fill:'#EDE9DD', border:'#8A8880', ink: dead ? DECEASED_INK : '#5C584E'};
@@ -1587,6 +1590,7 @@ async function loadTree(branch){
   document.getElementById('treelegend').innerHTML =
     '<span><span class="dot" style="background:#E3EEF8;border-color:#1A5FAD"></span>Male</span>'+
     '<span><span class="dot" style="background:#FDF3C7;border-color:#D4B106"></span>Wife / Mother</span>'+
+    '<span><span class="dot" style="background:#E1F0D8;border-color:#4F8A3D"></span>Son (unmarried)</span>'+
     '<span><span class="dot" style="background:#FBE3CC;border-color:#C97A32"></span>Daughter (unmarried)</span>'+
     '<span><span class="dot" style="background:#F6E4EE;border-color:#A5386B"></span>Other / unresolved relation</span>'+
     '<span><span class="dot" style="background:#F2E8D3;border-color:#C8A96A"></span>Ratanshi Dada (ancestor)</span>'+
