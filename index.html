@@ -710,13 +710,14 @@ document.getElementById('j-verifybtn').addEventListener('click', async ()=>{
   const err = document.getElementById('j-err2'); err.textContent='';
   const name = document.getElementById('j-name').value.trim();
   const famno = document.getElementById('j-famno').value.trim();
+  const phone = document.getElementById('j-phone').value.trim();
   const code = [...document.querySelectorAll('.otpgrid input')].map(i=>i.value).join('');
   if(code.length !== 6){ err.textContent='Enter the 6-digit code.'; return; }
   const btn = document.getElementById('j-verifybtn');
   btn.disabled = true; btn.textContent='Verifying…';
   try{
     const { data: token, error } = await sb.rpc('vp_verify_login_code', {
-      p_family_code: famno, p_name: name, p_code: code
+      p_family_code: famno, p_name: name, p_code: code, p_phone: phone || null
     });
     if(error) throw error;
     if(!token){ err.textContent = 'Incorrect or expired code.'; clearOtpInputs(); return; }
