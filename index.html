@@ -1586,18 +1586,15 @@ async function loadTree(branch){
   document.getElementById('treesvg').innerHTML='';
   document.querySelectorAll('.tnode').forEach(e=>e.remove());
   const fetchBranch = branch==='myfamily' ? (s.branch||'dhrangadhra') : branch;
-  const { data, error } = await sb.rpc('vp_get_tree', { p_token: s.token, p_branch: fetchBranch });
+  // "My Family" only needs this person's own household cluster -- their code
+  // plus any lettered splits off it (D019, D019A, D019B, ...) -- so filter
+  // server-side instead of downloading the whole branch to filter on-device.
+  const famPrefix = (branch==='myfamily' && s.familyCode)
+    ? (s.familyCode.toUpperCase().match(/^([A-Z]+\d+)/)||[])[1] || null
+    : null;
+  const { data, error } = await sb.rpc('vp_get_tree', { p_token: s.token, p_branch: fetchBranch, p_family_code_prefix: famPrefix });
   if(error) return;
   let rows = data || [];
-  if(branch==='myfamily' && s.familyCode){
-    // Just this person's own household cluster -- their code plus any
-    // lettered splits off it (D019, D019A, D019B, ...), not the whole branch.
-    const m = s.familyCode.toUpperCase().match(/^([A-Z]+\d+)/);
-    if(m){
-      const re = new RegExp('^'+m[1]+'[A-Z]*$');
-      rows = rows.filter(r=>re.test((r.family_code||'').toUpperCase()));
-    }
-  }
   buildGraph(rows);
   lastTreeDims = renderTreeSvg();
   fitTree(lastTreeDims);
