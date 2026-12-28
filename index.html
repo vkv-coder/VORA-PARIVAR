@@ -93,7 +93,7 @@ input,select{font-family:inherit}
 }
 .navtab.active{background:var(--surface); color:var(--text); box-shadow:var(--shadow-sm)}
 .signedtag{font-size:11px; color:var(--text-faint); white-space:nowrap; flex-shrink:0; margin-left:4px}
-.signedtag button{background:none;border:none;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:11px;padding:0;margin-left:6px}
+.signedtag button{background:none;border:none;color:var(--navy);text-decoration:underline;cursor:pointer;font-size:11px;padding:0}
 
 .screen{display:none; max-width:1240px; margin:0 auto; padding:clamp(14px,3vw,28px) clamp(16px,4vw,40px) 80px}
 .screen.active{display:block}
@@ -599,7 +599,7 @@ function refreshSignedTag(){
   const openBtn = document.getElementById('j-opentoggle');
   if(s){
     tag.style.display = '';
-    tag.innerHTML = 'Signed in as <b>'+escapeHtml(s.name)+'</b> <button id="signout-btn">Sign out</button>';
+    tag.innerHTML = '<button id="signout-btn">Sign out</button>';
     document.getElementById('signout-btn').addEventListener('click', ()=>{
       clearSession(); refreshSignedTag(); showScreen('home');
     });
