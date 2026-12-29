@@ -597,18 +597,22 @@ function refreshSignedTag(){
   const tag = document.getElementById('signedtag');
   const introTag = document.getElementById('join-intro-tag');
   const openBtn = document.getElementById('j-opentoggle');
+  const joinCard = document.querySelector('.join-card');
+  const aboutCard = document.querySelector('.about-card');
   if(s){
     tag.style.display = '';
     tag.innerHTML = '<button id="signout-btn">Sign out</button>';
     document.getElementById('signout-btn').addEventListener('click', ()=>{
       clearSession(); refreshSignedTag(); showScreen('home');
     });
-    if(introTag) introTag.textContent = '✅ Signed in as '+s.name;
-    if(openBtn) openBtn.style.display = 'none';
+    if(joinCard) joinCard.style.display = 'none';
+    if(aboutCard) aboutCard.style.gridColumn = '1 / -1';
   } else {
     tag.style.display = 'none';
     if(introTag) introTag.textContent = '🔒 Family Members Only';
     if(openBtn) openBtn.style.display = '';
+    if(joinCard) joinCard.style.display = '';
+    if(aboutCard) aboutCard.style.gridColumn = '';
   }
 }
 function escapeHtml(s){
