@@ -1598,7 +1598,10 @@ async function loadTree(branch){
     ? (s.familyCode.toUpperCase().match(/^([A-Z]+\d+)/)||[])[1] || null
     : null;
   const { data, error } = await sb.rpc('vp_get_tree', { p_token: s.token, p_branch: fetchBranch, p_family_code_prefix: famPrefix });
-  if(error) return;
+  if(error){
+    document.getElementById('treesvg').innerHTML = '<text x="20" y="40" fill="#b00020" font-size="16" style="cursor:pointer" onclick="loadTree(currentTreeBranch)">⚠️ Could not load the tree. Tap to retry.</text>';
+    return;
+  }
   let rows = data || [];
   buildGraph(rows);
   lastTreeDims = renderTreeSvg();
